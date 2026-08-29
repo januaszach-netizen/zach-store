@@ -1363,42 +1363,7 @@ export default function HomePage() {
 
   )}
 
-  {/* YAHAN SE QUICK ADD + VIEW PRODUCT AAYEGA */}
-
-  <div className="absolute inset-x-3 bottom-3 flex translate-y-2 gap-2 opacity-0 transition duration-300 group-hover:translate-y-0 group-hover:opacity-100">
-
-    {/* QUICK ADD */}
-    <button
-      onClick={(e) => {
-        e.stopPropagation();
-
-        addToCart(
-          product,
-          1,
-          product.sizes?.[0] || ""
-        );
-      }}
-      disabled={product.stock <= 0}
-      className="flex-1 rounded-xl bg-white py-3 text-[9px] font-bold tracking-widest text-black shadow-xl transition hover:bg-[#e5d4b1] disabled:cursor-not-allowed disabled:bg-white/40"
-    >
-      {product.stock > 0 ? "QUICK ADD" : "SOLD OUT"}
-    </button>
-
-    {/* VIEW PRODUCT */}
-    <button
-      onClick={(e) => {
-        e.stopPropagation();
-
-        window.location.href = `/product/${product.id}`;
-      }}
-      className="flex-1 rounded-xl border border-white/20 bg-black/70 py-3 text-[9px] font-bold tracking-widest text-white backdrop-blur-md transition hover:bg-white hover:text-black"
-    >
-      VIEW PRODUCT
-    </button>
-
-  </div>
-
-</div>
+ 
                         {/* NEW */}
 
                         {index < 2 && (
