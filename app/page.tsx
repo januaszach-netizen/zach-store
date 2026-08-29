@@ -1339,30 +1339,66 @@ export default function HomePage() {
 
                       <div className="relative aspect-[4/5] overflow-hidden rounded-2xl bg-[#111]">
 
-                        {product.image_url ? (
+  {product.image_url ? (
 
-                          <img
-                            src={product.image_url}
-                            alt={product.name}
-                            className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
-                          />
+    <img
+      src={product.image_url}
+      alt={product.name}
+      className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
+    />
 
-                        ) : (
+  ) : (
 
-                          <div className="flex h-full w-full flex-col items-center justify-center bg-[radial-gradient(circle_at_50%_30%,#252525,#090909_65%)]">
+    <div className="flex h-full w-full flex-col items-center justify-center bg-[radial-gradient(circle_at_50%_30%,#252525,#090909_65%)]">
 
-                            <span className="font-serif text-5xl italic text-white/10">
-                              Z
-                            </span>
+      <span className="font-serif text-5xl italic text-white/10">
+        Z
+      </span>
 
-                            <span className="mt-3 text-[8px] tracking-[0.4em] text-white/20">
-                              ZACH DARKWEAR
-                            </span>
+      <span className="mt-3 text-[8px] tracking-[0.4em] text-white/20">
+        ZACH DARKWEAR
+      </span>
 
-                          </div>
+    </div>
 
-                        )}
+  )}
 
+  {/* YAHAN SE QUICK ADD + VIEW PRODUCT AAYEGA */}
+
+  <div className="absolute inset-x-3 bottom-3 flex translate-y-2 gap-2 opacity-0 transition duration-300 group-hover:translate-y-0 group-hover:opacity-100">
+
+    {/* QUICK ADD */}
+    <button
+      onClick={(e) => {
+        e.stopPropagation();
+
+        addToCart(
+          product,
+          1,
+          product.sizes?.[0] || ""
+        );
+      }}
+      disabled={product.stock <= 0}
+      className="flex-1 rounded-xl bg-white py-3 text-[9px] font-bold tracking-widest text-black shadow-xl transition hover:bg-[#e5d4b1] disabled:cursor-not-allowed disabled:bg-white/40"
+    >
+      {product.stock > 0 ? "QUICK ADD" : "SOLD OUT"}
+    </button>
+
+    {/* VIEW PRODUCT */}
+    <button
+      onClick={(e) => {
+        e.stopPropagation();
+
+        window.location.href = `/product/${product.id}`;
+      }}
+      className="flex-1 rounded-xl border border-white/20 bg-black/70 py-3 text-[9px] font-bold tracking-widest text-white backdrop-blur-md transition hover:bg-white hover:text-black"
+    >
+      VIEW PRODUCT
+    </button>
+
+  </div>
+
+</div>
                         {/* NEW */}
 
                         {index < 2 && (
