@@ -1,0 +1,1165 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { createClient } from "@supabase/supabase-js";
+
+const supabase = createClient(
+  process.env.NEXT_PUBLIC_SUPABASE_URL!,
+  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!
+);
+
+type Product = {
+  id: number;
+  name: string;
+  description: string | null;
+  price: number;
+  category: string;
+  image_url: string | null;
+  sizes: string[] | null;
+  stock: number;
+};
+
+const fallbackProducts: Product[] = [
+  {
+    id: 1,
+    name: "Noir Oversized Tee",
+    description: "Heavyweight cotton oversized silhouette.",
+    price: 999,
+    category: "T-Shirts",
+    image_url: null,
+    sizes: ["S", "M", "L", "XL"],
+    stock: 20,
+  },
+  {
+    id: 2,
+    name: "Midnight Shirt",
+    description: "Relaxed premium shirt for everyday styling.",
+    price: 1499,
+    category: "Shirts",
+    image_url: null,
+    sizes: ["M", "L", "XL"],
+    stock: 12,
+  },
+  {
+    id: 3,
+    name: "Shadow Cargo",
+    description: "Utility-inspired relaxed cargo trousers.",
+    price: 1799,
+    category: "Bottomwear",
+    image_url: null,
+    sizes: ["30", "32", "34", "36"],
+    stock: 8,
+  },
+  {
+    id: 4,
+    name: "Obsidian Hoodie",
+    description: "Heavyweight hoodie with a clean dark aesthetic.",
+    price: 1999,
+    category: "Hoodies",
+    image_url: null,
+    sizes: ["M", "L", "XL"],
+    stock: 15,
+  },
+];
+
+const categories = [
+  "All",
+  "T-Shirts",
+  "Shirts",
+  "Hoodies",
+  "Bottomwear",
+  "Jeans",
+  "Jackets",
+  "Accessories",
+];
+
+export default function HomePage() {
+  const [products, setProducts] = useState<Product[]>([]);
+  const [category, setCategory] = useState("All");
+  const [search, setSearch] = useState("");
+  const [cart, setCart] = useState<Product[]>([]);
+  const [wishlist, setWishlist] = useState<number[]>([]);
+  const [cartOpen, setCartOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const savedCart = localStorage.getItem("zach-cart");
+    const savedWishlist = localStorage.getItem("zach-wishlist");
+
+    if (savedCart) {
+      try {
+        setCart(JSON.parse(savedCart));
+      } catch {
+        setCart([]);
+      }
+    }
+
+    if (savedWishlist) {
+      try {
+        setWishlist(JSON.parse(savedWishlist));
+      } catch {
+        setWishlist([]);
+      }
+    }
+
+    async function loadProducts() {
+      const { data, error } = await supabase
+        .from("products")
+        .select("*")
+        .order("created_at", { ascending: false });
+
+      if (!error && data && data.length > 0) {
+        setProducts(data);
+      } else {
+        setProducts(fallbackProducts);
+      }
+
+      setLoading(false);
+    }
+
+    loadProducts();
+  }, []);
+
+  useEffect(() => {
+    localStorage.setItem("zach-cart", JSON.stringify(cart));
+  }, [cart]);
+
+  useEffect(() => {
+    localStorage.setItem("zach-wishlist", JSON.stringify(wishlist));
+  }, [wishlist]);
+
+  function addToCart(product: Product) {
+    if (product.stock <= 0) return;
+
+    setCart((current) => [...current, product]);
+    setCartOpen(true);
+  }
+
+  function removeFromCart(index: number) {
+    setCart((current) => current.filter((_, i) => i !== index));
+  }
+
+  function toggleWishlist(id: number) {
+    setWishlist((current) =>
+      current.includes(id)
+        ? current.filter((item) => item !== id)
+        : [...current, id]
+    );
+  }
+
+  const filteredProducts = useMemo(() => {
+    return products.filter((product) => {
+      const matchesCategory =
+        category === "All" || product.category === category;
+
+      const searchText = search.toLowerCase().trim();
+
+      const matchesSearch =
+        !searchText ||
+        product.name.toLowerCase().includes(searchText) ||
+        product.category.toLowerCase().includes(searchText);
+
+      return matchesCategory && matchesSearch;
+    });
+  }, [products, category, search]);
+
+  const subtotal = cart.reduce(
+    (total, product) => total + Number(product.price),
+    0
+  );
+
+  return (
+    <main className="min-h-screen bg-[#070707] text-white selection:bg-[#d8c5a1] selection:text-black">
+
+      {/* ANNOUNCEMENT */}
+
+      <div className="border-b border-white/10 bg-[#0b0b0b] px-4 py-2 text-center text-[9px] tracking-[0.3em] text-white/45">
+        FREE SHIPPING ON ORDERS ABOVE ₹1,999
+      </div>
+
+
+      {/* NAVBAR */}
+
+      <header className="sticky top-0 z-50 border-b border-white/10 bg-[#070707]/90 backdrop-blur-xl">
+
+        <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-5 lg:px-8">
+
+          {/* MOBILE MENU */}
+
+          <button
+            onClick={() => setMenuOpen(!menuOpen)}
+            className="mr-4 flex h-10 w-10 items-center justify-center rounded-full border border-white/10 lg:hidden"
+            aria-label="Open menu"
+          >
+            <span className="text-lg">
+              {menuOpen ? "×" : "☰"}
+            </span>
+          </button>
+
+
+          {/* LOGO */}
+
+          <a href="/" className="group flex items-center gap-3">
+
+            {/* GOTHIC LOGO MARK */}
+
+            <div className="flex h-11 w-11 items-center justify-center rounded-full border border-[#cdbb98]/40 bg-[#0d0d0d]">
+
+              <div className="flex h-8 w-8 items-center justify-center rounded-full border border-white/20">
+
+                <span className="font-serif text-sm italic text-[#d8c5a1]">
+                  Z
+                </span>
+
+              </div>
+
+            </div>
+
+
+            <div>
+
+              <p className="text-[7px] tracking-[0.5em] text-[#cdbb98]">
+                EST. 2026
+              </p>
+
+              <h1 className="font-serif text-2xl tracking-[0.12em] transition group-hover:text-[#d8c5a1] sm:text-3xl">
+                ZACH
+              </h1>
+
+            </div>
+
+          </a>
+
+
+          {/* DESKTOP NAV */}
+
+          <nav className="ml-10 hidden items-center gap-8 lg:flex">
+
+            {[
+              "New In",
+              "Men",
+              "Women",
+              "Clothing",
+              "Accessories",
+            ].map((item) => (
+              <a
+                key={item}
+                href="#shop"
+                className="text-[10px] uppercase tracking-[0.2em] text-white/55 transition hover:text-white"
+              >
+                {item}
+              </a>
+            ))}
+
+          </nav>
+
+
+          {/* ACTIONS */}
+
+          <div className="ml-auto flex items-center gap-2">
+
+            {/* SEARCH */}
+
+            <div className="hidden items-center rounded-full border border-white/10 bg-white/[0.03] px-4 py-2.5 md:flex">
+
+              <span className="mr-2 text-white/30">
+                ⌕
+              </span>
+
+              <input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search"
+                className="w-28 bg-transparent text-xs outline-none placeholder:text-white/30"
+              />
+
+            </div>
+
+
+            {/* ACCOUNT */}
+
+            <a
+              href="/auth"
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-white/10 text-lg transition hover:border-white/30 hover:bg-white/5"
+              title="Account"
+            >
+              ♙
+            </a>
+
+
+            {/* WISHLIST */}
+
+            <button
+              onClick={() =>
+                document
+                  .getElementById("wishlist")
+                  ?.scrollIntoView({ behavior: "smooth" })
+              }
+              className="relative flex h-10 w-10 items-center justify-center rounded-full border border-white/10 text-lg transition hover:border-white/30 hover:bg-white/5"
+              title="Wishlist"
+            >
+              ♡
+
+              {wishlist.length > 0 && (
+                <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#e5d4b1] px-1 text-[8px] font-bold text-black">
+                  {wishlist.length}
+                </span>
+              )}
+
+            </button>
+
+
+            {/* CART */}
+
+            <button
+              onClick={() => setCartOpen(true)}
+              className="relative flex h-10 w-10 items-center justify-center rounded-full border border-white/10 text-lg transition hover:border-white/30 hover:bg-white/5"
+              title="Shopping bag"
+            >
+              ♧
+
+              {cart.length > 0 && (
+                <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#e5d4b1] px-1 text-[8px] font-bold text-black">
+                  {cart.length}
+                </span>
+              )}
+
+            </button>
+
+          </div>
+
+        </div>
+
+
+        {/* MOBILE MENU */}
+
+        {menuOpen && (
+          <div className="border-t border-white/10 bg-[#090909] px-5 py-6 lg:hidden">
+
+            <div className="mb-5 flex items-center rounded-full border border-white/10 px-4 py-3">
+
+              <span className="mr-2 text-white/30">
+                ⌕
+              </span>
+
+              <input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search products..."
+                className="w-full bg-transparent text-sm outline-none placeholder:text-white/30"
+              />
+
+            </div>
+
+
+            <div className="grid grid-cols-2 gap-3">
+
+              {[
+                "New In",
+                "Men",
+                "Women",
+                "Clothing",
+                "Accessories",
+              ].map((item) => (
+                <a
+                  key={item}
+                  href="#shop"
+                  onClick={() => setMenuOpen(false)}
+                  className="rounded-xl border border-white/10 px-4 py-3 text-xs uppercase tracking-widest text-white/60"
+                >
+                  {item}
+                </a>
+              ))}
+
+            </div>
+
+          </div>
+        )}
+
+      </header>
+
+
+      {/* HERO */}
+
+      <section className="relative overflow-hidden">
+
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_75%_35%,rgba(160,140,100,0.15),transparent_32%),radial-gradient(circle_at_10%_80%,rgba(255,255,255,0.04),transparent_25%)]" />
+
+
+        <div className="relative mx-auto grid min-h-[650px] max-w-7xl items-center px-5 py-20 lg:grid-cols-2 lg:px-8">
+
+          <div className="max-w-2xl">
+
+            <p className="mb-6 text-[9px] tracking-[0.55em] text-[#cdbb98]">
+              AMERICAN / GOTHIC / ATTITUDE
+            </p>
+
+
+            <h2 className="font-serif text-6xl leading-[0.88] tracking-tight sm:text-8xl">
+
+              MADE
+              <br />
+
+              <span className="italic text-white/40">
+                FOR
+              </span>
+
+              <br />
+
+              OUTSIDERS.
+
+            </h2>
+
+
+            <p className="mt-8 max-w-lg text-sm leading-7 text-white/45">
+              Zach is a dark American-inspired clothing label built for
+              people who don't follow the crowd. Heavy textures. Sharp
+              silhouettes. Quiet confidence.
+            </p>
+
+
+            <div className="mt-9 flex flex-wrap gap-3">
+
+              <a
+                href="#shop"
+                className="rounded-full bg-[#e5d4b1] px-7 py-3.5 text-xs font-bold tracking-widest text-black transition hover:bg-white"
+              >
+                SHOP THE COLLECTION
+              </a>
+
+
+              <a
+                href="#new"
+                className="rounded-full border border-white/15 px-7 py-3.5 text-xs font-bold tracking-widest text-white transition hover:bg-white hover:text-black"
+              >
+                NEW ARRIVALS
+              </a>
+
+            </div>
+
+          </div>
+
+
+          {/* HERO ART */}
+
+          <div className="relative mt-14 hidden h-[520px] lg:mt-0 lg:block">
+
+            <div className="absolute right-10 top-8 h-[430px] w-[340px] rotate-6 rounded-[190px_190px_25px_25px] border border-white/10 bg-gradient-to-b from-[#252525] via-[#101010] to-[#050505] shadow-2xl" />
+
+            <div className="absolute right-20 top-16 h-[430px] w-[340px] -rotate-7 rounded-[190px_190px_25px_25px] border border-white/10 bg-gradient-to-b from-[#181818] via-[#0b0b0b] to-black" />
+
+
+            <div className="absolute left-12 top-28">
+
+              <div className="flex h-28 w-28 items-center justify-center rounded-full border border-[#cdbb98]/20">
+
+                <div className="flex h-20 w-20 items-center justify-center rounded-full border border-white/10">
+
+                  <span className="font-serif text-5xl italic text-[#cdbb98]/50">
+                    Z
+                  </span>
+
+                </div>
+
+              </div>
+
+            </div>
+
+
+            <div className="absolute bottom-10 right-5 max-w-[230px] text-right">
+
+              <p className="text-[8px] tracking-[0.45em] text-[#cdbb98]">
+                ZACH / 001
+              </p>
+
+              <p className="mt-3 font-serif text-3xl italic text-white/65">
+                Born dark.
+                <br />
+                Built different.
+              </p>
+
+            </div>
+
+          </div>
+
+        </div>
+
+      </section>
+
+
+      {/* MARQUEE */}
+
+      <div className="overflow-hidden border-y border-white/10 bg-[#0c0c0c]">
+
+        <div className="flex min-w-max gap-10 py-4 text-[9px] tracking-[0.35em] text-white/35">
+
+          {Array.from({ length: 8 }).map((_, index) => (
+            <span key={index}>
+              ZACH ✦ AMERICAN DARKWEAR ✦ EST. 2026
+            </span>
+          ))}
+
+        </div>
+
+      </div>
+
+
+      {/* SHOP */}
+
+      <section
+        id="shop"
+        className="mx-auto max-w-7xl px-5 py-20 lg:px-8"
+      >
+
+        <div className="flex flex-col justify-between gap-8 md:flex-row md:items-end">
+
+          <div>
+
+            <p className="text-[9px] tracking-[0.4em] text-[#cdbb98]">
+              ZACH COLLECTION
+            </p>
+
+            <h2 className="mt-3 font-serif text-5xl">
+              Shop the edit.
+            </h2>
+
+          </div>
+
+
+          {/* FILTERS */}
+
+          <div className="flex max-w-full gap-2 overflow-x-auto pb-2">
+
+            {categories.map((item) => (
+
+              <button
+                key={item}
+                onClick={() => setCategory(item)}
+                className={`whitespace-nowrap rounded-full border px-4 py-2 text-[10px] uppercase tracking-widest transition ${
+                  category === item
+                    ? "border-[#e5d4b1] bg-[#e5d4b1] text-black"
+                    : "border-white/10 text-white/40 hover:border-white/30 hover:text-white"
+                }`}
+              >
+                {item}
+              </button>
+
+            ))}
+
+          </div>
+
+        </div>
+
+
+        {/* PRODUCTS */}
+
+        <div
+          id="new"
+          className="mt-10 grid grid-cols-2 gap-x-3 gap-y-10 sm:gap-5 lg:grid-cols-4"
+        >
+
+          {loading
+            ? Array.from({ length: 4 }).map((_, index) => (
+                <div key={index} className="animate-pulse">
+
+                  <div className="aspect-[4/5] rounded-2xl bg-white/[0.05]" />
+
+                  <div className="mt-4 h-3 w-2/3 rounded bg-white/[0.05]" />
+
+                  <div className="mt-2 h-3 w-1/3 rounded bg-white/[0.05]" />
+
+                </div>
+              ))
+            : filteredProducts.map((product, index) => (
+
+                <article
+                  key={product.id}
+                  className="group relative"
+                >
+
+                  {/* IMAGE */}
+
+                  <div className="relative aspect-[4/5] overflow-hidden rounded-2xl bg-[#111]">
+
+                    {product.image_url ? (
+                      <img
+                        src={product.image_url}
+                        alt={product.name}
+                        className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
+                      />
+                    ) : (
+                      <div className="flex h-full w-full flex-col items-center justify-center bg-[radial-gradient(circle_at_50%_30%,#252525,#090909_65%)]">
+
+                        <span className="font-serif text-5xl italic text-white/10">
+                          Z
+                        </span>
+
+                        <span className="mt-3 text-[8px] tracking-[0.4em] text-white/20">
+                          ZACH DARKWEAR
+                        </span>
+
+                      </div>
+                    )}
+
+
+                    {/* NEW */}
+
+                    {index < 2 && (
+                      <span className="absolute left-3 top-3 rounded-full bg-white px-3 py-1 text-[8px] font-bold tracking-widest text-black">
+                        NEW
+                      </span>
+                    )}
+
+
+                    {/* WISHLIST */}
+
+                    <button
+                      onClick={() => toggleWishlist(product.id)}
+                      className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-black/40 text-lg backdrop-blur-md transition hover:bg-white hover:text-black"
+                    >
+                      {wishlist.includes(product.id) ? "♥" : "♡"}
+                    </button>
+
+
+                    {/* QUICK ADD */}
+
+                    <div className="absolute inset-x-3 bottom-3 translate-y-2 opacity-0 transition duration-300 group-hover:translate-y-0 group-hover:opacity-100">
+
+                      <button
+                        onClick={() => addToCart(product)}
+                        disabled={product.stock <= 0}
+                        className="w-full rounded-xl bg-white py-3 text-[10px] font-bold tracking-widest text-black shadow-xl transition hover:bg-[#e5d4b1] disabled:cursor-not-allowed disabled:bg-white/40"
+                      >
+                        {product.stock > 0
+                          ? "QUICK ADD"
+                          : "OUT OF STOCK"}
+                      </button>
+
+                    </div>
+
+                  </div>
+
+
+                  {/* INFO */}
+
+                  <div className="mt-4">
+
+                    <p className="text-[8px] uppercase tracking-[0.25em] text-white/30">
+                      {product.category}
+                    </p>
+
+
+                    <div className="mt-1 flex items-start justify-between gap-3">
+
+                      <h3 className="text-sm font-medium text-white/85 sm:text-base">
+                        {product.name}
+                      </h3>
+
+                      <p className="shrink-0 text-sm text-white/70">
+                        ₹{Number(product.price).toLocaleString("en-IN")}
+                      </p>
+
+                    </div>
+
+
+                    <p className="mt-2 line-clamp-1 text-[11px] text-white/30">
+                      {product.description ||
+                        "Premium Zach darkwear essential."}
+                    </p>
+
+
+                    <div className="mt-3 flex items-center justify-between">
+
+                      <div className="flex gap-1">
+
+                        {(product.sizes || [])
+                          .slice(0, 4)
+                          .map((size) => (
+                            <span
+                              key={size}
+                              className="text-[8px] text-white/25"
+                            >
+                              {size}
+                            </span>
+                          ))}
+
+                      </div>
+
+
+                      <span className="text-[8px] uppercase tracking-widest text-white/20">
+                        {product.stock > 0
+                          ? `${product.stock} left`
+                          : "Sold out"}
+                      </span>
+
+                    </div>
+
+                  </div>
+
+                </article>
+
+              ))}
+
+        </div>
+
+
+        {!loading && filteredProducts.length === 0 && (
+          <div className="py-24 text-center">
+
+            <p className="font-serif text-3xl text-white/30">
+              Nothing found.
+            </p>
+
+            <button
+              onClick={() => {
+                setSearch("");
+                setCategory("All");
+              }}
+              className="mt-5 text-xs uppercase tracking-widest text-[#cdbb98]"
+            >
+              Clear filters
+            </button>
+
+          </div>
+        )}
+
+      </section>
+
+
+      {/* EDITORIAL */}
+
+      <section className="border-y border-white/10 bg-[#0b0b0b]">
+
+        <div className="mx-auto grid max-w-7xl lg:grid-cols-2">
+
+          <div className="flex min-h-[450px] items-center justify-center bg-[radial-gradient(circle_at_50%_30%,#252525,#090909_65%)]">
+
+            <div className="flex h-52 w-52 items-center justify-center rounded-full border border-[#cdbb98]/20">
+
+              <div className="flex h-40 w-40 items-center justify-center rounded-full border border-white/10">
+
+                <span className="font-serif text-8xl italic text-[#cdbb98]/30">
+                  Z
+                </span>
+
+              </div>
+
+            </div>
+
+          </div>
+
+
+          <div className="flex items-center px-7 py-20 sm:px-12 lg:px-20">
+
+            <div>
+
+              <p className="text-[9px] tracking-[0.4em] text-[#cdbb98]">
+                THE ZACH STANDARD
+              </p>
+
+              <h2 className="mt-5 font-serif text-5xl leading-tight">
+                Less noise.
+                <br />
+
+                <span className="italic text-white/45">
+                  More character.
+                </span>
+              </h2>
+
+              <p className="mt-6 max-w-md text-sm leading-7 text-white/40">
+                Zach is built around strong silhouettes, heavyweight
+                textures and a darker American aesthetic. Clothes for
+                people who would rather create their own rules.
+              </p>
+
+              <a
+                href="#shop"
+                className="mt-8 inline-block border-b border-[#cdbb98] pb-2 text-[10px] tracking-[0.3em] text-[#cdbb98]"
+              >
+                DISCOVER ZACH →
+              </a>
+
+            </div>
+
+          </div>
+
+        </div>
+
+      </section>
+
+
+      {/* NEWSLETTER */}
+
+      <section className="mx-auto max-w-7xl px-5 py-20 lg:px-8">
+
+        <div className="rounded-[2rem] border border-white/10 bg-white/[0.025] px-6 py-14 text-center sm:px-10">
+
+          <p className="text-[9px] tracking-[0.4em] text-[#cdbb98]">
+            JOIN THE DARK SIDE
+          </p>
+
+          <h2 className="mt-4 font-serif text-4xl sm:text-5xl">
+            Don't miss the next drop.
+          </h2>
+
+          <p className="mx-auto mt-4 max-w-md text-sm text-white/35">
+            New collections, limited drops and stories from Zach.
+          </p>
+
+
+          <div className="mx-auto mt-8 flex max-w-md overflow-hidden rounded-full border border-white/10 bg-black">
+
+            <input
+              type="email"
+              placeholder="Your email address"
+              className="min-w-0 flex-1 bg-transparent px-5 py-3 text-sm outline-none placeholder:text-white/25"
+            />
+
+            <button className="bg-[#e5d4b1] px-6 text-[10px] font-bold tracking-widest text-black">
+              JOIN
+            </button>
+
+          </div>
+
+        </div>
+
+      </section>
+
+
+      {/* FOOTER */}
+
+      <footer className="border-t border-white/10 bg-[#050505]">
+
+        <div className="mx-auto grid max-w-7xl gap-12 px-5 py-16 sm:grid-cols-2 lg:grid-cols-4 lg:px-8">
+
+          {/* BRAND */}
+
+          <div className="sm:col-span-2 lg:col-span-1">
+
+            <div className="flex items-center gap-3">
+
+              <div className="flex h-12 w-12 items-center justify-center rounded-full border border-[#cdbb98]/30">
+
+                <span className="font-serif text-xl italic text-[#cdbb98]">
+                  Z
+                </span>
+
+              </div>
+
+              <div>
+
+                <p className="text-[7px] tracking-[0.45em] text-[#cdbb98]">
+                  EST. 2026
+                </p>
+
+                <h2 className="font-serif text-3xl tracking-widest">
+                  ZACH
+                </h2>
+
+              </div>
+
+            </div>
+
+
+            <p className="mt-5 max-w-xs text-xs leading-6 text-white/30">
+              American-inspired darkwear for a new generation.
+            </p>
+
+          </div>
+
+
+          {/* SHOP */}
+
+          <div>
+
+            <p className="text-[9px] tracking-[0.3em] text-white/60">
+              SHOP
+            </p>
+
+            <div className="mt-5 space-y-3">
+
+              {[
+                "New In",
+                "T-Shirts",
+                "Shirts",
+                "Hoodies",
+                "Bottomwear",
+              ].map((item) => (
+                <a
+                  key={item}
+                  href="#shop"
+                  className="block text-xs text-white/30 transition hover:text-white"
+                >
+                  {item}
+                </a>
+              ))}
+
+            </div>
+
+          </div>
+
+
+          {/* HELP */}
+
+          <div>
+
+            <p className="text-[9px] tracking-[0.3em] text-white/60">
+              HELP
+            </p>
+
+            <div className="mt-5 space-y-3">
+
+              <a
+                href="/auth"
+                className="block text-xs text-white/30"
+              >
+                My Account
+              </a>
+
+              <a
+                href="#"
+                className="block text-xs text-white/30"
+              >
+                Shipping
+              </a>
+
+              <a
+                href="#"
+                className="block text-xs text-white/30"
+              >
+                Returns
+              </a>
+
+              <a
+                href="#"
+                className="block text-xs text-white/30"
+              >
+                Contact
+              </a>
+
+            </div>
+
+          </div>
+
+
+          {/* FOLLOW */}
+
+          <div>
+
+            <p className="text-[9px] tracking-[0.3em] text-white/60">
+              FOLLOW
+            </p>
+
+            <a
+              href="https://www.instagram.com/"
+              target="_blank"
+              rel="noreferrer"
+              className="mt-5 block text-xs text-white/30 transition hover:text-white"
+            >
+              Instagram
+            </a>
+
+          </div>
+
+        </div>
+
+
+        {/* COPYRIGHT */}
+
+        <div className="border-t border-white/10 px-5 py-7">
+
+          <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 text-center sm:flex-row sm:text-left">
+
+            <p className="text-[9px] tracking-[0.18em] text-white/20">
+              © 2026 ZACH. ALL RIGHTS RESERVED.
+            </p>
+
+            <p className="text-[9px] tracking-[0.15em] text-white/25">
+              DESIGNED & DEVELOPED BY{" "}
+              <span className="text-white/50">
+                ER. JUNAID TASLEEM
+              </span>
+            </p>
+
+          </div>
+
+        </div>
+
+      </footer>
+
+
+      {/* CART DRAWER */}
+
+      {cartOpen && (
+        <div className="fixed inset-0 z-[100]">
+
+          <button
+            onClick={() => setCartOpen(false)}
+            className="absolute inset-0 bg-black/70 backdrop-blur-sm"
+            aria-label="Close cart"
+          />
+
+
+          <aside className="absolute right-0 top-0 flex h-full w-full max-w-md flex-col border-l border-white/10 bg-[#0b0b0b] shadow-2xl">
+
+            {/* CART HEADER */}
+
+            <div className="flex items-center justify-between border-b border-white/10 px-6 py-5">
+
+              <div>
+
+                <p className="text-[8px] tracking-[0.35em] text-[#cdbb98]">
+                  ZACH DARKWEAR
+                </p>
+
+                <h2 className="mt-1 font-serif text-2xl">
+                  Your Bag
+                </h2>
+
+              </div>
+
+
+              <button
+                onClick={() => setCartOpen(false)}
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10"
+              >
+                ×
+              </button>
+
+            </div>
+
+
+            {/* ITEMS */}
+
+            <div className="flex-1 overflow-y-auto px-6 py-5">
+
+              {cart.length === 0 ? (
+
+                <div className="flex h-full flex-col items-center justify-center text-center">
+
+                  <p className="font-serif text-3xl text-white/20">
+                    Your bag is empty.
+                  </p>
+
+                  <p className="mt-3 text-xs text-white/30">
+                    Discover something worth wearing.
+                  </p>
+
+                  <button
+                    onClick={() => setCartOpen(false)}
+                    className="mt-7 rounded-full bg-white px-6 py-3 text-[10px] font-bold tracking-widest text-black"
+                  >
+                    CONTINUE SHOPPING
+                  </button>
+
+                </div>
+
+              ) : (
+
+                <div className="space-y-4">
+
+                  {cart.map((product, index) => (
+
+                    <div
+                      key={`${product.id}-${index}`}
+                      className="flex gap-4 rounded-2xl border border-white/10 bg-white/[0.02] p-3"
+                    >
+
+                      <div className="h-24 w-20 shrink-0 overflow-hidden rounded-xl bg-[#151515]">
+
+                        {product.image_url ? (
+                          <img
+                            src={product.image_url}
+                            alt={product.name}
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          <div className="flex h-full items-center justify-center font-serif text-xl text-white/10">
+                            Z
+                          </div>
+                        )}
+
+                      </div>
+
+
+                      <div className="min-w-0 flex-1">
+
+                        <p className="text-[8px] uppercase tracking-widest text-white/30">
+                          {product.category}
+                        </p>
+
+                        <h3 className="mt-1 truncate text-sm">
+                          {product.name}
+                        </h3>
+
+                        <p className="mt-2 text-sm text-white/60">
+                          ₹{Number(product.price).toLocaleString("en-IN")}
+                        </p>
+
+                        <button
+                          onClick={() => removeFromCart(index)}
+                          className="mt-3 text-[9px] tracking-widest text-red-300/60 hover:text-red-300"
+                        >
+                          REMOVE
+                        </button>
+
+                      </div>
+
+                    </div>
+
+                  ))}
+
+                </div>
+
+              )}
+
+            </div>
+
+
+            {/* CART FOOTER */}
+
+            {cart.length > 0 && (
+
+              <div className="border-t border-white/10 p-6">
+
+                <div className="flex justify-between text-sm">
+
+                  <span className="text-white/40">
+                    Subtotal
+                  </span>
+
+                  <span>
+                    ₹{subtotal.toLocaleString("en-IN")}
+                  </span>
+
+                </div>
+
+
+                <p className="mt-2 text-[10px] text-white/25">
+                  Shipping calculated at checkout.
+                </p>
+
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    window.location.href = "/checkout";
+                  }}
+                  className="mt-5 w-full rounded-xl bg-[#e5d4b1] py-4 text-sm font-bold tracking-widest text-black hover:bg-white"
+                >
+                  PROCEED TO CHECKOUT
+                </button>
+
+              </div>
+
+            )}
+
+          </aside>
+
+        </div>
+      )}
+
+    </main>
+  );
+}
