@@ -1334,8 +1334,8 @@ export default function HomePage() {
                         openProduct(product)
                       }
                     >
-
-                      {/* IMAGE */}
+                    
+                   {/* IMAGE */}
 
                       <div className="relative aspect-[4/5] overflow-hidden rounded-2xl bg-[#111]">
 
@@ -1363,7 +1363,7 @@ export default function HomePage() {
 
   )}
 
- 
+   </div>
                         {/* NEW */}
 
                         {index < 2 && (
@@ -1515,12 +1515,10 @@ export default function HomePage() {
 
                       </div>
 
-                    </article>
-                  );
-                }
-              )}
-
-        </div>
+                                                   </article>
+                );
+              })}
+          </div>
 
         {!loading &&
           filteredProducts.length === 0 && (
@@ -1768,7 +1766,7 @@ export default function HomePage() {
             </p>
 
             <a
-              href="https://www.instagram.com/"
+             href="https://www.instagram.com/zachdarkwear/"
               target="_blank"
               rel="noreferrer"
               className="mt-5 block text-xs text-white/30 transition hover:text-white"

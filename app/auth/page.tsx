@@ -121,7 +121,7 @@ export default function AuthPage() {
         <div className="mb-10 text-center">
 
           <p className="text-xs tracking-[0.4em] text-[#cdbb98]">
-            SAMEER COLLECTION
+            ZACH DARKWEAR
           </p>
 
           <h1 className="mt-4 font-serif text-5xl">
@@ -131,7 +131,7 @@ export default function AuthPage() {
           <p className="mt-3 text-sm text-white/40">
             {mode === "login"
               ? "Sign in to continue shopping."
-              : "Join Sameer Collection."}
+              : "Join ZACH DARKWEAR."}
           </p>
 
         </div>
