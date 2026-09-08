@@ -919,11 +919,65 @@ export default function HomePage() {
   return (
     <main className="min-h-screen bg-[#070707] text-white selection:bg-[#d8c5a1] selection:text-black">
 
-      {/* ANNOUNCEMENT */}
+     {/* INSTAGRAM FEATURE BAR */}
 
-      <div className="border-b border-white/10 bg-[#0b0b0b] px-4 py-2 text-center text-[9px] tracking-[0.3em] text-white/45">
-        FREE SHIPPING ON ORDERS ABOVE ₹1,999
-      </div>
+<a
+  href="https://www.instagram.com/zachdarkwear/"
+  target="_blank"
+  rel="noreferrer"
+  className="group relative block overflow-hidden border-b border-white/10 bg-[#0a0a0a]"
+>
+  <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(205,187,152,0.12),transparent_55%)] opacity-70 transition duration-500 group-hover:opacity-100" />
+
+  <div className="relative mx-auto flex max-w-7xl items-center justify-center gap-4 px-5 py-4 text-center">
+
+    {/* INSTAGRAM ICON */}
+
+   <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#cdbb98]/40 bg-white/[0.03] transition duration-300 group-hover:border-[#e5d4b1] group-hover:bg-[#e5d4b1]">
+  <svg
+    viewBox="0 0 24 24"
+    className="h-5 w-5 text-[#cdbb98] transition duration-300 group-hover:text-black"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.8"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <rect x="3" y="3" width="18" height="18" rx="5" />
+    <circle cx="12" cy="12" r="4" />
+    <circle cx="17.3" cy="6.7" r="1" fill="currentColor" stroke="none" />
+  </svg>
+</div>
+
+    {/* TEXT */}
+
+    <div className="text-left">
+
+      <p className="text-[8px] font-medium uppercase tracking-[0.35em] text-[#cdbb98]">
+        FOLLOW ZACH
+      </p>
+
+      <p className="mt-1 font-serif text-lg tracking-wide text-white sm:text-xl">
+        @zachdarkwear
+      </p>
+
+    </div>
+
+    {/* ARROW */}
+
+    <span className="ml-2 text-lg text-white/30 transition duration-300 group-hover:translate-x-1 group-hover:text-[#e5d4b1]">
+      →
+    </span>
+
+  </div>
+</a>
+
+{/* ANNOUNCEMENT */}
+
+<div className="border-b border-white/10 bg-[#0b0b0b] px-4 py-2 text-center text-[9px] tracking-[0.3em] text-white/45">
+  FREE SHIPPING ON ORDERS ABOVE ₹1,999
+</div>
 
       {/* NAVBAR */}
 
