@@ -11,12 +11,15 @@ const supabase = createClient(
 type CartProduct = {
   id: number;
   name: string;
-  price: number;
+  price: number | string;
   image_url: string | null;
+  quantity?: number;
+  selectedSize?: string;
 };
 
 export default function CheckoutPage() {
   const [cart, setCart] = useState<CartProduct[]>([]);
+  const [loadingCart, setLoadingCart] = useState(true);
 
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
@@ -33,59 +36,188 @@ export default function CheckoutPage() {
 
   const [paymentReference, setPaymentReference] = useState("");
 
-  // ==========================================
-  // CHANGE THIS TO YOUR REAL UPI ID
-  // ==========================================
   const UPI_ID = "6395603037@ptsbi";
 
   // ==========================================
-  // LOAD CART
+  // LOAD CART / BUY NOW + FETCH PRICE FROM SUPABASE
   // ==========================================
+
   useEffect(() => {
-   const saved = localStorage.getItem("zach-cart");
+    const loadCart = async () => {
+      try {
+        const buyNow = localStorage.getItem("zach-buy-now");
+        const savedCart = localStorage.getItem("zach-cart");
 
-    if (!saved) {
-      setCart([]);
-      return;
-    }
+        let items: CartProduct[] = [];
 
-    try {
-      const parsed = JSON.parse(saved);
+        // BUY NOW gets priority
+        if (buyNow) {
+          try {
+            const parsed = JSON.parse(buyNow);
 
-      if (Array.isArray(parsed)) {
-        setCart(parsed);
-      } else {
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              items = parsed;
+            }
+          } catch {
+            items = [];
+          }
+        }
+
+        // Otherwise normal cart
+        if (items.length === 0 && savedCart) {
+          try {
+            const parsed = JSON.parse(savedCart);
+
+            if (Array.isArray(parsed)) {
+              items = parsed;
+            }
+          } catch {
+            items = [];
+          }
+        }
+
+        // ------------------------------------------
+        // GET PRODUCT IDs
+        // ------------------------------------------
+
+        const productIds = items
+          .map((item) => Number(item.id))
+          .filter((id) => Number.isFinite(id) && id > 0);
+
+        // ------------------------------------------
+        // FETCH LATEST PRODUCTS FROM SUPABASE
+        // ------------------------------------------
+
+        if (productIds.length > 0) {
+          const { data, error } = await supabase
+            .from("products")
+            .select("id, name, price, image_url")
+            .in("id", productIds);
+
+          if (error) {
+            console.error(
+              "SUPABASE PRODUCT FETCH ERROR:",
+              error
+            );
+          }
+
+          if (data && data.length > 0) {
+            items = items.map((item) => {
+              const dbProduct = data.find(
+                (product) =>
+                  Number(product.id) === Number(item.id)
+              );
+
+              return {
+                ...item,
+
+                id: Number(
+                  dbProduct?.id ?? item.id
+                ),
+
+                name:
+                  dbProduct?.name ??
+                  item.name,
+
+                image_url:
+                  dbProduct?.image_url ??
+                  item.image_url ??
+                  null,
+
+                // IMPORTANT:
+                // Price now comes directly from Supabase
+                price: Number(
+                  dbProduct?.price ??
+                  item.price ??
+                  0
+                ),
+
+                quantity: Math.max(
+                  1,
+                  Number(item.quantity) || 1
+                ),
+              };
+            });
+          }
+        }
+
+        // ------------------------------------------
+        // FINAL NORMALIZATION
+        // ------------------------------------------
+
+        const normalized = items.map((item) => ({
+          ...item,
+          id: Number(item.id),
+          price: Number(item.price) || 0,
+          quantity: Math.max(
+            1,
+            Number(item.quantity) || 1
+          ),
+        }));
+
+        console.log(
+          "CHECKOUT PRODUCTS:",
+          normalized
+        );
+
+        setCart(normalized);
+      } catch (error) {
+        console.error(
+          "CART LOAD ERROR:",
+          error
+        );
+
         setCart([]);
+      } finally {
+        setLoadingCart(false);
       }
-    } catch {
-      setCart([]);
-    }
+    };
+
+    loadCart();
   }, []);
 
   // ==========================================
   // TOTALS
   // ==========================================
+
   const subtotal = cart.reduce(
-    (total, item) => total + Number(item.price),
+    (total, item) => {
+      const price =
+        Number(item.price) || 0;
+
+      const quantity = Math.max(
+        1,
+        Number(item.quantity) || 1
+      );
+
+      return total + price * quantity;
+    },
     0
   );
 
-  const shipping = subtotal >= 1999 || subtotal === 0 ? 0 : 99;
+  const shipping =
+    subtotal === 0 || subtotal >= 1999
+      ? 0
+      : 99;
 
-  const total = subtotal + shipping;
+  const total =
+    subtotal + shipping;
 
   // ==========================================
   // PLACE ORDER
   // ==========================================
-  async function placeOrder(e: React.FormEvent) {
+
+  async function placeOrder(
+    e: React.FormEvent
+  ) {
     e.preventDefault();
 
     setMessage("");
     setOrderId("");
 
-    // ------------------------------
+    // ------------------------------------------
     // BASIC VALIDATION
-    // ------------------------------
+    // ------------------------------------------
 
     if (
       !name.trim() ||
@@ -94,77 +226,123 @@ export default function CheckoutPage() {
       !city.trim() ||
       !pincode.trim()
     ) {
-      setMessage("Please fill all delivery details.");
+      setMessage(
+        "Please fill all delivery details."
+      );
       return;
     }
 
-    const cleanPhone = phone.replace(/\D/g, "");
-    const cleanPincode = pincode.replace(/\D/g, "");
+    const cleanPhone =
+      phone.replace(/\D/g, "");
+
+    const cleanPincode =
+      pincode.replace(/\D/g, "");
 
     if (cleanPhone.length !== 10) {
-      setMessage("Please enter a valid 10-digit phone number.");
+      setMessage(
+        "Please enter a valid 10-digit phone number."
+      );
       return;
     }
 
     if (cleanPincode.length !== 6) {
-      setMessage("Please enter a valid 6-digit pincode.");
+      setMessage(
+        "Please enter a valid 6-digit pincode."
+      );
       return;
     }
 
     if (cart.length === 0) {
-      setMessage("Your bag is empty.");
+      setMessage(
+        "Your bag is empty."
+      );
       return;
     }
 
-    // ------------------------------
+    // ------------------------------------------
     // ONLINE PAYMENT VALIDATION
-    // ------------------------------
+    // ------------------------------------------
 
-    if (paymentMethod === "online") {
-      if (!paymentReference.trim()) {
-        setMessage(
-          "Please enter your UPI transaction/reference number after making the payment."
-        );
-        return;
-      }
+    if (
+      paymentMethod === "online" &&
+      !paymentReference.trim()
+    ) {
+      setMessage(
+        "Please enter your UPI transaction/reference number after making the payment."
+      );
+      return;
     }
 
     setLoading(true);
 
     try {
-      // ------------------------------
-      // GET CURRENT USER
-      // ------------------------------
+      // ------------------------------------------
+      // GET SESSION
+      // ------------------------------------------
 
       const {
-        data: { user },
-        error: userError,
-      } = await supabase.auth.getUser();
+        data: { session },
+        error: sessionError,
+      } =
+        await supabase.auth.getSession();
 
-      if (userError) {
-        throw userError;
+      if (sessionError) {
+        console.error(
+          "SESSION ERROR:",
+          sessionError
+        );
+
+        throw new Error(
+          "Unable to verify your login session."
+        );
       }
 
-      // ------------------------------
-      // CREATE ORDER
-      // ------------------------------
+      if (!session?.user) {
+        setMessage(
+          "Your login session has expired. Please sign in again."
+        );
 
-      const { data: order, error: orderError } = await supabase
+        setLoading(false);
+
+        setTimeout(() => {
+          window.location.href =
+            "/auth?redirect=/checkout";
+        }, 800);
+
+        return;
+      }
+
+      const user = session.user;
+
+      // ------------------------------------------
+      // CREATE ORDER
+      // ------------------------------------------
+
+      const {
+        data: order,
+        error: orderError,
+      } = await supabase
         .from("orders")
         .insert({
-          user_id: user?.id ?? null,
+          user_id: user.id,
 
-          customer_name: name.trim(),
+          customer_name:
+            name.trim(),
 
-          phone: cleanPhone,
+          phone:
+            cleanPhone,
 
-          address: address.trim(),
+          address:
+            address.trim(),
 
-          city: city.trim(),
+          city:
+            city.trim(),
 
-          pincode: cleanPincode,
+          pincode:
+            cleanPincode,
 
-          total: total,
+          total:
+            total,
 
           payment_status:
             paymentMethod === "cod"
@@ -185,69 +363,127 @@ export default function CheckoutPage() {
         .single();
 
       if (orderError) {
+        console.error(
+          "ORDER INSERT ERROR:",
+          orderError
+        );
+
         throw orderError;
       }
 
       if (!order?.id) {
-        throw new Error("Order ID was not returned.");
+        throw new Error(
+          "Order ID was not returned."
+        );
       }
 
-      // ------------------------------
+      // ------------------------------------------
       // CREATE ORDER ITEMS
-      // ------------------------------
+      // ------------------------------------------
 
-      const items = cart.map((item) => ({
-        order_id: order.id,
+      const items =
+        cart.map((item) => ({
+          order_id:
+            order.id,
 
-        product_id: item.id,
+          product_id:
+            item.id,
 
-        product_name: item.name,
+          product_name:
+            item.name,
 
-        price: Number(item.price),
+          price:
+            Number(item.price) || 0,
 
-        quantity: 1,
+          quantity:
+            Math.max(
+              1,
+              Number(item.quantity) || 1
+            ),
 
-        size: null,
-      }));
+          size:
+            item.selectedSize ||
+            null,
+        }));
 
-      const { error: itemsError } = await supabase
-        .from("order_items")
-        .insert(items);
+      const {
+        error: itemsError,
+      } =
+        await supabase
+          .from("order_items")
+          .insert(items);
 
       if (itemsError) {
+        console.error(
+          "ORDER ITEMS ERROR:",
+          itemsError
+        );
+
         throw itemsError;
       }
 
-      // ------------------------------
+      // ------------------------------------------
       // SUCCESS
-      // ------------------------------
+      // ------------------------------------------
 
-      setOrderId(String(order.id));
+      setOrderId(
+        String(order.id)
+      );
 
-      setMessage("Order created successfully.");
+      setMessage(
+        "Order created successfully."
+      );
 
-      localStorage.removeItem("zach-cart");
+      localStorage.removeItem(
+        "zach-cart"
+      );
+
+      localStorage.removeItem(
+        "zach-buy-now"
+      );
 
       setCart([]);
     } catch (error: any) {
-      console.log("FULL ORDER ERROR:", error);
+      console.error(
+        "FULL ORDER ERROR:",
+        error
+      );
 
-      let errorMessage = "Unknown error";
+      let errorMessage =
+        "Something went wrong while creating your order.";
 
       if (error?.message) {
-        errorMessage = error.message;
+        errorMessage =
+          error.message;
       } else if (error?.details) {
-        errorMessage = error.details;
+        errorMessage =
+          error.details;
       } else if (error?.hint) {
-        errorMessage = error.hint;
-      } else {
-        errorMessage = JSON.stringify(error);
+        errorMessage =
+          error.hint;
       }
 
-      setMessage("ORDER ERROR: " + errorMessage);
+      setMessage(
+        "ORDER ERROR: " +
+          errorMessage
+      );
     } finally {
       setLoading(false);
     }
+  }
+
+  // ==========================================
+  // LOADING
+  // ==========================================
+
+  if (loadingCart) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-[#080808] text-white">
+        <p className="text-xs tracking-[0.3em] text-white/40">
+          LOADING CHECKOUT...
+        </p>
+      </main>
+    );
   }
 
   // ==========================================
@@ -261,7 +497,6 @@ export default function CheckoutPage() {
         {/* HEADER */}
 
         <div className="mb-10 flex items-center justify-between">
-
           <a
             href="/"
             className="text-xs tracking-[0.25em] text-white/40 hover:text-white"
@@ -270,7 +505,6 @@ export default function CheckoutPage() {
           </a>
 
           <div className="text-right">
-
             <p className="text-[8px] tracking-[0.4em] text-[#cdbb98]">
               ZACH
             </p>
@@ -278,26 +512,20 @@ export default function CheckoutPage() {
             <h1 className="font-serif text-2xl">
               Checkout
             </h1>
-
           </div>
-
         </div>
 
-        {/* EMPTY CART / SUCCESS */}
+        {/* EMPTY / SUCCESS */}
 
         {cart.length === 0 ? (
-
           <div className="rounded-3xl border border-white/10 bg-white/[0.03] px-6 py-24 text-center">
 
             {orderId ? (
-
               <>
                 <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full border border-[#cdbb98]/30">
-
                   <span className="text-2xl text-[#cdbb98]">
                     ✓
                   </span>
-
                 </div>
 
                 <p className="mt-6 text-[9px] tracking-[0.4em] text-[#cdbb98]">
@@ -313,7 +541,6 @@ export default function CheckoutPage() {
                 </p>
 
                 <div className="mx-auto mt-6 max-w-md rounded-2xl border border-white/10 bg-black/30 p-4">
-
                   <p className="text-[9px] tracking-widest text-white/30">
                     ORDER ID
                   </p>
@@ -321,11 +548,9 @@ export default function CheckoutPage() {
                   <p className="mt-2 break-all text-xs text-[#cdbb98]">
                     {orderId}
                   </p>
-
                 </div>
 
                 <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
-
                   <a
                     href="/orders"
                     className="rounded-full border border-white/10 px-8 py-3 text-xs font-bold tracking-widest hover:bg-white hover:text-black"
@@ -339,15 +564,10 @@ export default function CheckoutPage() {
                   >
                     CONTINUE SHOPPING
                   </a>
-
                 </div>
-
               </>
-
             ) : (
-
               <>
-
                 <h2 className="font-serif text-4xl text-white/40">
                   Your bag is empty.
                 </h2>
@@ -358,26 +578,18 @@ export default function CheckoutPage() {
                 >
                   SHOP NOW
                 </a>
-
               </>
-
             )}
-
           </div>
-
         ) : (
-
           <div className="grid gap-8 lg:grid-cols-[1fr_380px]">
 
-            {/* ======================================
-                CHECKOUT FORM
-            ====================================== */}
+            {/* CHECKOUT FORM */}
 
             <form
               onSubmit={placeOrder}
               className="rounded-3xl border border-white/10 bg-white/[0.03] p-6 sm:p-8"
             >
-
               <p className="text-[9px] tracking-[0.4em] text-[#cdbb98]">
                 DELIVERY DETAILS
               </p>
@@ -386,14 +598,11 @@ export default function CheckoutPage() {
                 Where should we deliver?
               </h2>
 
-              {/* DELIVERY FIELDS */}
-
               <div className="mt-8 space-y-5">
 
                 {/* NAME */}
 
                 <div>
-
                   <label className="text-xs text-white/50">
                     Full Name
                   </label>
@@ -402,18 +611,18 @@ export default function CheckoutPage() {
                     required
                     value={name}
                     onChange={(e) =>
-                      setName(e.target.value)
+                      setName(
+                        e.target.value
+                      )
                     }
                     placeholder="Your full name"
                     className="mt-2 w-full rounded-xl border border-white/10 bg-black px-4 py-3 text-sm outline-none focus:border-white/30"
                   />
-
                 </div>
 
                 {/* PHONE */}
 
                 <div>
-
                   <label className="text-xs text-white/50">
                     Phone Number
                   </label>
@@ -423,7 +632,10 @@ export default function CheckoutPage() {
                     value={phone}
                     onChange={(e) =>
                       setPhone(
-                        e.target.value.replace(/\D/g, "")
+                        e.target.value.replace(
+                          /\D/g,
+                          ""
+                        )
                       )
                     }
                     placeholder="10-digit mobile number"
@@ -431,13 +643,11 @@ export default function CheckoutPage() {
                     maxLength={10}
                     className="mt-2 w-full rounded-xl border border-white/10 bg-black px-4 py-3 text-sm outline-none focus:border-white/30"
                   />
-
                 </div>
 
                 {/* ADDRESS */}
 
                 <div>
-
                   <label className="text-xs text-white/50">
                     Address
                   </label>
@@ -446,21 +656,20 @@ export default function CheckoutPage() {
                     required
                     value={address}
                     onChange={(e) =>
-                      setAddress(e.target.value)
+                      setAddress(
+                        e.target.value
+                      )
                     }
                     placeholder="House / Street / Area"
                     rows={4}
                     className="mt-2 w-full resize-none rounded-xl border border-white/10 bg-black px-4 py-3 text-sm outline-none focus:border-white/30"
                   />
-
                 </div>
 
                 {/* CITY + PINCODE */}
 
                 <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-
                   <div>
-
                     <label className="text-xs text-white/50">
                       City
                     </label>
@@ -469,16 +678,16 @@ export default function CheckoutPage() {
                       required
                       value={city}
                       onChange={(e) =>
-                        setCity(e.target.value)
+                        setCity(
+                          e.target.value
+                        )
                       }
                       placeholder="City"
                       className="mt-2 w-full rounded-xl border border-white/10 bg-black px-4 py-3 text-sm outline-none focus:border-white/30"
                     />
-
                   </div>
 
                   <div>
-
                     <label className="text-xs text-white/50">
                       Pincode
                     </label>
@@ -488,7 +697,10 @@ export default function CheckoutPage() {
                       value={pincode}
                       onChange={(e) =>
                         setPincode(
-                          e.target.value.replace(/\D/g, "")
+                          e.target.value.replace(
+                            /\D/g,
+                            ""
+                          )
                         )
                       }
                       placeholder="6-digit pincode"
@@ -496,19 +708,13 @@ export default function CheckoutPage() {
                       maxLength={6}
                       className="mt-2 w-full rounded-xl border border-white/10 bg-black px-4 py-3 text-sm outline-none focus:border-white/30"
                     />
-
                   </div>
-
                 </div>
-
               </div>
 
-              {/* ======================================
-                  PAYMENT METHOD
-              ====================================== */}
+              {/* PAYMENT METHOD */}
 
               <div className="mt-8">
-
                 <p className="text-[9px] tracking-[0.4em] text-[#cdbb98]">
                   PAYMENT METHOD
                 </p>
@@ -520,15 +726,17 @@ export default function CheckoutPage() {
                   <button
                     type="button"
                     onClick={() =>
-                      setPaymentMethod("online")
+                      setPaymentMethod(
+                        "online"
+                      )
                     }
                     className={`rounded-2xl border p-4 text-left transition ${
-                      paymentMethod === "online"
+                      paymentMethod ===
+                      "online"
                         ? "border-[#e5d4b1] bg-[#e5d4b1]/10"
                         : "border-white/10 bg-black"
                     }`}
                   >
-
                     <p className="text-sm font-semibold">
                       Pay Online
                     </p>
@@ -536,7 +744,6 @@ export default function CheckoutPage() {
                     <p className="mt-1 text-xs text-white/40">
                       UPI Payment
                     </p>
-
                   </button>
 
                   {/* COD */}
@@ -544,15 +751,17 @@ export default function CheckoutPage() {
                   <button
                     type="button"
                     onClick={() =>
-                      setPaymentMethod("cod")
+                      setPaymentMethod(
+                        "cod"
+                      )
                     }
                     className={`rounded-2xl border p-4 text-left transition ${
-                      paymentMethod === "cod"
+                      paymentMethod ===
+                      "cod"
                         ? "border-[#e5d4b1] bg-[#e5d4b1]/10"
                         : "border-white/10 bg-black"
                     }`}
                   >
-
                     <p className="text-sm font-semibold">
                       Cash on Delivery
                     </p>
@@ -560,51 +769,41 @@ export default function CheckoutPage() {
                     <p className="mt-1 text-xs text-white/40">
                       Pay when your order arrives
                     </p>
-
                   </button>
-
                 </div>
-
               </div>
 
-              {/* ======================================
-                  ONLINE PAYMENT AREA
-              ====================================== */}
+              {/* ONLINE PAYMENT */}
 
-              {paymentMethod === "online" && (
-
+              {paymentMethod ===
+                "online" && (
                 <div className="mt-6 rounded-3xl border border-[#cdbb98]/20 bg-black/40 p-5 sm:p-6">
 
                   <div className="text-center">
-
                     <p className="text-[9px] tracking-[0.4em] text-[#cdbb98]">
                       UPI PAYMENT
                     </p>
 
                     <h3 className="mt-2 font-serif text-2xl">
-                      Pay ₹{total.toLocaleString("en-IN")}
+                      Pay ₹
+                      {total.toLocaleString(
+                        "en-IN"
+                      )}
                     </h3>
 
-                    {/* QR */}
-
                     <div className="mx-auto mt-6 flex w-fit items-center justify-center rounded-2xl bg-white p-3">
-
                       <img
                         src="/payment/paytm-qr.jpg"
                         alt="Paytm UPI QR Code"
                         className="h-56 w-56 object-contain"
                       />
-
                     </div>
 
                     <p className="mt-4 text-xs text-white/40">
                       Scan the QR code with your UPI app
                     </p>
 
-                    {/* UPI ID */}
-
                     <div className="mt-5 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
-
                       <p className="text-[9px] tracking-[0.3em] text-white/30">
                         UPI ID
                       </p>
@@ -616,8 +815,9 @@ export default function CheckoutPage() {
                       <button
                         type="button"
                         onClick={() => {
-                          navigator.clipboard
-                            ?.writeText(UPI_ID);
+                          navigator.clipboard?.writeText(
+                            UPI_ID
+                          );
 
                           setMessage(
                             "UPI ID copied."
@@ -627,22 +827,21 @@ export default function CheckoutPage() {
                       >
                         COPY UPI ID
                       </button>
-
                     </div>
-
                   </div>
 
-                  {/* PAYMENT REFERENCE */}
+                  {/* REFERENCE */}
 
                   <div className="mt-6">
-
                     <label className="text-xs text-white/50">
                       UPI Transaction / Reference Number
                     </label>
 
                     <input
                       required
-                      value={paymentReference}
+                      value={
+                        paymentReference
+                      }
                       onChange={(e) =>
                         setPaymentReference(
                           e.target.value
@@ -653,49 +852,37 @@ export default function CheckoutPage() {
                     />
 
                     <p className="mt-2 text-[10px] leading-5 text-white/25">
-                      Complete the UPI payment first, then enter
-                      your transaction/reference number here.
+                      Complete the UPI payment first, then enter your transaction/reference number here.
                     </p>
-
                   </div>
-
                 </div>
-
               )}
 
-              {/* ======================================
-                  PLACE ORDER
-              ====================================== */}
+              {/* PLACE ORDER */}
 
               <button
                 type="submit"
                 disabled={loading}
                 className="mt-8 w-full rounded-xl bg-[#e5d4b1] py-4 text-xs font-bold tracking-widest text-black hover:bg-white disabled:cursor-not-allowed disabled:opacity-50"
               >
-
                 {loading
                   ? "CREATING ORDER..."
-                  : paymentMethod === "online"
-                    ? "CONFIRM PAYMENT & PLACE ORDER"
-                    : "PLACE COD ORDER"}
-
+                  : paymentMethod ===
+                    "online"
+                  ? "CONFIRM PAYMENT & PLACE ORDER"
+                  : "PLACE COD ORDER"}
               </button>
 
               {/* MESSAGE */}
 
               {message && (
-
                 <p className="mt-5 rounded-xl border border-white/10 bg-white/[0.03] p-4 text-center text-xs leading-5 text-white/60">
                   {message}
                 </p>
-
               )}
-
             </form>
 
-            {/* ======================================
-                ORDER SUMMARY
-            ====================================== */}
+            {/* ORDER SUMMARY */}
 
             <aside className="h-fit rounded-3xl border border-white/10 bg-white/[0.03] p-6">
 
@@ -710,53 +897,82 @@ export default function CheckoutPage() {
               {/* PRODUCTS */}
 
               <div className="mt-7 space-y-4">
+                {cart.map(
+                  (item, index) => {
+                    const price =
+                      Number(
+                        item.price
+                      ) || 0;
 
-                {cart.map((item, index) => (
+                    const quantity =
+                      Math.max(
+                        1,
+                        Number(
+                          item.quantity
+                        ) || 1
+                      );
 
-                  <div
-                    key={`${item.id}-${index}`}
-                    className="flex gap-3 border-b border-white/10 pb-4"
-                  >
+                    const itemTotal =
+                      price *
+                      quantity;
 
-                    <div className="flex h-20 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#151515]">
+                    return (
+                      <div
+                        key={`${item.id}-${index}`}
+                        className="flex gap-3 border-b border-white/10 pb-4"
+                      >
+                        <div className="flex h-20 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#151515]">
+                          {item.image_url ? (
+                            <img
+                              src={
+                                item.image_url
+                              }
+                              alt={
+                                item.name
+                              }
+                              className="h-full w-full object-cover"
+                            />
+                          ) : (
+                            <span className="font-serif text-white/10">
+                              Z
+                            </span>
+                          )}
+                        </div>
 
-                      {item.image_url ? (
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm">
+                            {item.name}
+                          </p>
 
-                        <img
-                          src={item.image_url}
-                          alt={item.name}
-                          className="h-full w-full object-cover"
-                        />
+                          {item.selectedSize && (
+                            <p className="mt-1 text-xs text-white/30">
+                              Size:{" "}
+                              {
+                                item.selectedSize
+                              }
+                            </p>
+                          )}
 
-                      ) : (
+                          <p className="mt-1 text-xs text-white/40">
+                            ₹
+                            {price.toLocaleString(
+                              "en-IN"
+                            )}{" "}
+                            ×{" "}
+                            {quantity}
+                          </p>
 
-                        <span className="font-serif text-white/10">
-                          Z
-                        </span>
-
-                      )}
-
-                    </div>
-
-                    <div className="min-w-0 flex-1">
-
-                      <p className="truncate text-sm">
-                        {item.name}
-                      </p>
-
-                      <p className="mt-2 text-xs text-white/40">
-                        ₹
-                        {Number(item.price).toLocaleString(
-                          "en-IN"
-                        )}
-                      </p>
-
-                    </div>
-
-                  </div>
-
-                ))}
-
+                          <p className="mt-1 text-sm text-[#e5d4b1]">
+                            ₹
+                            {itemTotal.toLocaleString(
+                              "en-IN"
+                            )}
+                          </p>
+                        </div>
+                      </div>
+                    );
+                  }
+                )}
               </div>
 
               {/* TOTALS */}
@@ -764,19 +980,19 @@ export default function CheckoutPage() {
               <div className="mt-7 space-y-3 text-sm">
 
                 <div className="flex justify-between">
-
                   <span className="text-white/40">
                     Subtotal
                   </span>
 
                   <span>
-                    ₹{subtotal.toLocaleString("en-IN")}
+                    ₹
+                    {subtotal.toLocaleString(
+                      "en-IN"
+                    )}
                   </span>
-
                 </div>
 
                 <div className="flex justify-between">
-
                   <span className="text-white/40">
                     Shipping
                   </span>
@@ -786,27 +1002,25 @@ export default function CheckoutPage() {
                       ? "FREE"
                       : `₹${shipping}`}
                   </span>
-
                 </div>
 
                 <div className="flex justify-between border-t border-white/10 pt-4 text-lg">
-
                   <span>
                     Total
                   </span>
 
                   <span className="font-semibold">
-                    ₹{total.toLocaleString("en-IN")}
+                    ₹
+                    {total.toLocaleString(
+                      "en-IN"
+                    )}
                   </span>
-
                 </div>
-
               </div>
 
               {/* SHIPPING INFO */}
 
               <div className="mt-6 rounded-2xl border border-white/10 bg-black/30 p-4">
-
                 <p className="text-[9px] tracking-[0.3em] text-[#cdbb98]">
                   SHIPPING
                 </p>
@@ -814,19 +1028,14 @@ export default function CheckoutPage() {
                 <p className="mt-2 text-xs leading-5 text-white/35">
                   Free shipping on orders above ₹1,999.
                 </p>
-
               </div>
 
               <p className="mt-6 text-center text-[9px] leading-5 tracking-wider text-white/25">
                 SECURE CHECKOUT · ZACH
               </p>
-
             </aside>
-
           </div>
-
         )}
-
       </div>
     </main>
   );

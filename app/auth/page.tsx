@@ -8,7 +8,7 @@ const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!
 );
 
-type Mode = "login" | "signup" | "admin-reset" | "new-password";
+type Mode = "login" | "signup" | "new-password";
 
 export default function AuthPage() {
   const [mode, setMode] = useState<Mode>("login");
@@ -20,6 +20,31 @@ export default function AuthPage() {
 
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
+
+  // -----------------------------------------------------
+  // SAFE REDIRECT
+  // -----------------------------------------------------
+
+  function getRedirectPath() {
+    if (typeof window === "undefined") {
+      return "/";
+    }
+
+    const redirect = new URLSearchParams(
+      window.location.search
+    ).get("redirect");
+
+    // Only allow our own internal pages
+    if (redirect === "/cart") {
+      return "/cart";
+    }
+
+    if (redirect === "/checkout") {
+      return "/checkout";
+    }
+
+    return "/";
+  }
 
   // -----------------------------------------------------
   // PASSWORD RECOVERY
@@ -55,27 +80,23 @@ export default function AuthPage() {
       return;
     }
 
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email: cleanEmail,
-      password,
-    });
+    const { data, error } =
+      await supabase.auth.signInWithPassword({
+        email: cleanEmail,
+        password,
+      });
 
     if (error) {
       console.error("SUPABASE LOGIN ERROR:", error);
 
-      if (error.message.toLowerCase().includes("invalid login")) {
-        setMessage(
-          "Invalid email or password. Please check your password or use Forgot Admin Password."
-        );
-      } else {
-        setMessage(error.message);
-      }
-
+      setMessage("Invalid email or password.");
       return;
     }
 
     if (!data.user) {
-      setMessage("Login failed. User session was not created.");
+      setMessage(
+        "Login failed. User session was not created."
+      );
       return;
     }
 
@@ -83,11 +104,12 @@ export default function AuthPage() {
     // CHECK PROFILE ROLE
     // ---------------------------------------------------
 
-    const { data: profile, error: profileError } = await supabase
-      .from("profiles")
-      .select("role")
-      .eq("id", data.user.id)
-      .maybeSingle();
+    const { data: profile, error: profileError } =
+      await supabase
+        .from("profiles")
+        .select("role")
+        .eq("id", data.user.id)
+        .maybeSingle();
 
     if (profileError) {
       console.error("PROFILE ERROR:", profileError);
@@ -99,8 +121,14 @@ export default function AuthPage() {
       return;
     }
 
+    // ---------------------------------------------------
+    // ADMIN
+    // ---------------------------------------------------
+
     if (profile?.role === "admin") {
-      setMessage("Admin login successful. Opening Admin Studio...");
+      setMessage(
+        "Admin login successful. Opening Admin Studio..."
+      );
 
       setTimeout(() => {
         window.location.href = "/admin";
@@ -109,10 +137,16 @@ export default function AuthPage() {
       return;
     }
 
-    setMessage("Login successful. Opening store...");
+    // ---------------------------------------------------
+    // CUSTOMER
+    // ---------------------------------------------------
+
+    const redirectPath = getRedirectPath();
+
+    setMessage("Login successful. Continuing...");
 
     setTimeout(() => {
-      window.location.href = "/";
+      window.location.href = redirectPath;
     }, 700);
   }
 
@@ -128,6 +162,13 @@ export default function AuthPage() {
       return;
     }
 
+    if (password.length < 6) {
+      setMessage(
+        "Password must be at least 6 characters."
+      );
+      return;
+    }
+
     const { data, error } = await supabase.auth.signUp({
       email: cleanEmail,
       password,
@@ -139,42 +180,35 @@ export default function AuthPage() {
       return;
     }
 
-    if (data.user) {
+    if (!data.user) {
       setMessage(
-        "Account created. Please check your email and verify your account."
+        "Account creation failed. Please try again."
       );
-    }
-  }
-
-  // -----------------------------------------------------
-  // ADMIN PASSWORD RESET
-  // -----------------------------------------------------
-
-  async function handleAdminResetRequest() {
-    const cleanEmail = email.trim().toLowerCase();
-
-    if (!cleanEmail) {
-      setMessage("Please enter your admin email.");
       return;
     }
 
-    const redirectTo = `${window.location.origin}/auth`;
+    // ---------------------------------------------------
+    // EMAIL CONFIRMATION DISABLED
+    // ---------------------------------------------------
 
-    const { error } = await supabase.auth.resetPasswordForEmail(
-      cleanEmail,
-      {
-        redirectTo,
-      }
-    );
+    if (data.session) {
+      const redirectPath = getRedirectPath();
 
-    if (error) {
-      console.error("PASSWORD RESET ERROR:", error);
-      setMessage(error.message);
+      setMessage("Account created successfully.");
+
+      setTimeout(() => {
+        window.location.href = redirectPath;
+      }, 700);
+
       return;
     }
+
+    // ---------------------------------------------------
+    // EMAIL CONFIRMATION ENABLED
+    // ---------------------------------------------------
 
     setMessage(
-      "If this email belongs to an account, a password reset link has been sent."
+      "Account created. Please check your email and verify your account."
     );
   }
 
@@ -189,7 +223,9 @@ export default function AuthPage() {
     }
 
     if (newPassword.length < 6) {
-      setMessage("Password must be at least 6 characters.");
+      setMessage(
+        "Password must be at least 6 characters."
+      );
       return;
     }
 
@@ -198,20 +234,27 @@ export default function AuthPage() {
       return;
     }
 
-    const { error } = await supabase.auth.updateUser({
-      password: newPassword,
-    });
+    const { error } =
+      await supabase.auth.updateUser({
+        password: newPassword,
+      });
 
     if (error) {
-      console.error("PASSWORD UPDATE ERROR:", error);
+      console.error(
+        "PASSWORD UPDATE ERROR:",
+        error
+      );
+
       setMessage(error.message);
       return;
     }
 
-    setMessage("Password updated successfully. Opening Admin Studio...");
+    setMessage(
+      "Password updated successfully. Opening your account..."
+    );
 
     setTimeout(() => {
-      window.location.href = "/admin";
+      window.location.href = "/";
     }, 1000);
   }
 
@@ -219,7 +262,9 @@ export default function AuthPage() {
   // SUBMIT
   // -----------------------------------------------------
 
-  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(
+    e: FormEvent<HTMLFormElement>
+  ) {
     e.preventDefault();
 
     if (loading) return;
@@ -232,8 +277,6 @@ export default function AuthPage() {
         await handleLogin();
       } else if (mode === "signup") {
         await handleSignup();
-      } else if (mode === "admin-reset") {
-        await handleAdminResetRequest();
       } else if (mode === "new-password") {
         await handleNewPassword();
       }
@@ -251,14 +294,12 @@ export default function AuthPage() {
   }
 
   // -----------------------------------------------------
-  // UI TEXT
+  // UI
   // -----------------------------------------------------
 
   const title =
     mode === "signup"
       ? "Create Account"
-      : mode === "admin-reset"
-      ? "Admin Recovery"
       : mode === "new-password"
       ? "New Password"
       : "Welcome Back";
@@ -266,10 +307,8 @@ export default function AuthPage() {
   const subtitle =
     mode === "signup"
       ? "Join ZACH DARKWEAR."
-      : mode === "admin-reset"
-      ? "Reset your ZACH administrator password."
       : mode === "new-password"
-      ? "Create a new administrator password."
+      ? "Create a new password for your account."
       : "Sign in to continue shopping.";
 
   return (
@@ -298,12 +337,13 @@ export default function AuthPage() {
           onSubmit={handleSubmit}
           className="rounded-3xl border border-white/10 bg-white/[0.03] p-7"
         >
+
           {/* EMAIL */}
 
           {mode !== "new-password" && (
             <>
               <label className="text-sm text-white/60">
-                {mode === "admin-reset" ? "Admin Email" : "Email"}
+                Email
               </label>
 
               <input
@@ -311,7 +351,9 @@ export default function AuthPage() {
                 required
                 autoComplete="email"
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) =>
+                  setEmail(e.target.value)
+                }
                 placeholder="you@example.com"
                 className="mt-2 mb-5 w-full rounded-xl border border-white/10 bg-black px-4 py-3 outline-none focus:border-white/30"
               />
@@ -320,7 +362,8 @@ export default function AuthPage() {
 
           {/* LOGIN / SIGNUP PASSWORD */}
 
-          {(mode === "login" || mode === "signup") && (
+          {(mode === "login" ||
+            mode === "signup") && (
             <>
               <label className="text-sm text-white/60">
                 Password
@@ -336,7 +379,9 @@ export default function AuthPage() {
                     : "new-password"
                 }
                 value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                onChange={(e) =>
+                  setPassword(e.target.value)
+                }
                 placeholder="••••••••"
                 className="mt-2 w-full rounded-xl border border-white/10 bg-black px-4 py-3 outline-none focus:border-white/30"
               />
@@ -357,7 +402,9 @@ export default function AuthPage() {
                 minLength={6}
                 autoComplete="new-password"
                 value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
+                onChange={(e) =>
+                  setNewPassword(e.target.value)
+                }
                 placeholder="••••••••"
                 className="mt-2 w-full rounded-xl border border-white/10 bg-black px-4 py-3 outline-none focus:border-white/30"
               />
@@ -394,8 +441,6 @@ export default function AuthPage() {
               ? "Sign In"
               : mode === "signup"
               ? "Create Account"
-              : mode === "admin-reset"
-              ? "Send Reset Link"
               : "Update Password"}
           </button>
 
@@ -408,40 +453,10 @@ export default function AuthPage() {
           )}
         </form>
 
-        {/* FORGOT PASSWORD */}
-
-        {mode === "login" && (
-          <button
-            type="button"
-            onClick={() => {
-              setMode("admin-reset");
-              setMessage("");
-              setPassword("");
-            }}
-            className="mt-5 w-full text-center text-sm text-white/40 hover:text-white"
-          >
-            Forgot Admin Password?
-          </button>
-        )}
-
-        {/* BACK TO LOGIN */}
-
-        {mode === "admin-reset" && (
-          <button
-            type="button"
-            onClick={() => {
-              setMode("login");
-              setMessage("");
-            }}
-            className="mt-5 w-full text-center text-sm text-white/40 hover:text-white"
-          >
-            ← Back to Admin Login
-          </button>
-        )}
-
         {/* LOGIN / SIGNUP */}
 
-        {(mode === "login" || mode === "signup") && (
+        {(mode === "login" ||
+          mode === "signup") && (
           <button
             type="button"
             onClick={() => {

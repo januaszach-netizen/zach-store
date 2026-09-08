@@ -13,13 +13,12 @@ type Product = {
   id: number;
   name: string;
   description: string | null;
-  price: number;
+  price: number | string;
   category: string;
   image_url: string | null;
   sizes: string[] | null;
   stock: number;
 
-  // Optional fields — agar Supabase mein hain to automatically use honge
   material?: string | null;
   discount?: number | null;
   original_price?: number | null;
@@ -94,6 +93,10 @@ export default function ProductPage() {
   const [quantity, setQuantity] = useState(1);
   const [adding, setAdding] = useState(false);
 
+  // =====================================================
+  // LOAD PRODUCT
+  // =====================================================
+
   useEffect(() => {
     async function loadProduct() {
       const id = Number(params.id);
@@ -105,18 +108,32 @@ export default function ProductPage() {
         .single();
 
       if (!error && data) {
-        setProduct(data);
+        const loadedProduct: Product = {
+          ...data,
+          price: Number(data.price) || 0,
+          stock: Number(data.stock) || 0,
+        };
 
-        if (data.sizes?.length) {
-          setSelectedSize(data.sizes[0]);
+        setProduct(loadedProduct);
+
+        if (
+          loadedProduct.sizes &&
+          loadedProduct.sizes.length > 0
+        ) {
+          setSelectedSize(loadedProduct.sizes[0]);
         }
       } else {
-        const fallback = fallbackProducts.find((item) => item.id === id);
+        const fallback = fallbackProducts.find(
+          (item) => item.id === id
+        );
 
         if (fallback) {
           setProduct(fallback);
 
-          if (fallback.sizes?.length) {
+          if (
+            fallback.sizes &&
+            fallback.sizes.length > 0
+          ) {
             setSelectedSize(fallback.sizes[0]);
           }
         }
@@ -128,7 +145,11 @@ export default function ProductPage() {
     loadProduct();
   }, [params.id]);
 
-  function addToCart() {
+  // =====================================================
+  // ADD TO BAG
+  // =====================================================
+
+  async function addToCart() {
     if (!product) return;
 
     if (product.sizes?.length && !selectedSize) {
@@ -145,45 +166,88 @@ export default function ProductPage() {
 
       if (saved) {
         try {
-          cart = JSON.parse(saved);
+          const parsed = JSON.parse(saved);
+
+          if (Array.isArray(parsed)) {
+            cart = parsed;
+          }
         } catch {
           cart = [];
         }
       }
 
-      // Same product + same size = increase quantity
+      const productPrice = Number(product.price) || 0;
+
       const existingIndex = cart.findIndex(
         (item) =>
-          item.id === product.id &&
+          Number(item.id) === Number(product.id) &&
           item.selectedSize === selectedSize
       );
 
       if (existingIndex >= 0) {
-        cart[existingIndex].quantity =
-          (cart[existingIndex].quantity || 1) + quantity;
+        const oldQuantity =
+          Number(cart[existingIndex].quantity) || 1;
+
+        cart[existingIndex] = {
+          ...cart[existingIndex],
+          price: productPrice,
+          quantity: oldQuantity + quantity,
+        };
       } else {
         cart.push({
-          ...product,
-          selectedSize,
-          quantity,
+          id: product.id,
+          name: product.name,
+          description: product.description,
+          price: productPrice,
+          category: product.category,
+          image_url: product.image_url,
+          sizes: product.sizes,
+          stock: product.stock,
+          material: product.material,
+          discount: product.discount,
+          original_price: product.original_price,
+          selectedSize: selectedSize,
+          quantity: quantity,
         });
       }
 
-      localStorage.setItem("zach-cart", JSON.stringify(cart));
+      localStorage.setItem(
+        "zach-cart",
+        JSON.stringify(cart)
+      );
 
-      window.dispatchEvent(new Event("zach-cart-updated"));
+      window.dispatchEvent(
+        new Event("zach-cart-updated")
+      );
+
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+
+      // Login required
+      if (!user) {
+        router.push("/auth?redirect=/cart");
+        return;
+      }
 
       setTimeout(() => {
         setAdding(false);
-        router.push("/");
-      }, 500);
-    } catch {
+        router.push("/cart");
+      }, 300);
+    } catch (error) {
+      console.error("ADD TO CART ERROR:", error);
+
       setAdding(false);
+
       alert("Unable to add product to cart.");
     }
   }
 
-  function buyNow() {
+  // =====================================================
+  // BUY NOW
+  // =====================================================
+
+  async function buyNow() {
     if (!product) return;
 
     if (product.sizes?.length && !selectedSize) {
@@ -191,22 +255,61 @@ export default function ProductPage() {
       return;
     }
 
-    const item = {
-      ...product,
-      selectedSize,
-      quantity,
-    };
+    try {
+      const productPrice = Number(product.price) || 0;
 
-    localStorage.setItem("zach-buy-now", JSON.stringify([item]));
+      const item = {
+        id: product.id,
+        name: product.name,
+        description: product.description,
+        price: productPrice,
+        category: product.category,
+        image_url: product.image_url,
+        sizes: product.sizes,
+        stock: product.stock,
+        material: product.material,
+        discount: product.discount,
+        original_price: product.original_price,
+        selectedSize: selectedSize,
+        quantity: quantity,
+      };
 
-    router.push("/checkout");
+      // IMPORTANT:
+      // Product checkout se pehle save hoga.
+      // Isliye login ke baad bhi product ka price nahi khoyega.
+      localStorage.setItem(
+        "zach-buy-now",
+        JSON.stringify([item])
+      );
+
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+
+      // Login required
+      if (!user) {
+        router.push("/auth?redirect=/checkout");
+        return;
+      }
+
+      router.push("/checkout");
+    } catch (error) {
+      console.error("BUY NOW ERROR:", error);
+
+      alert("Unable to continue to checkout.");
+    }
   }
+
+  // =====================================================
+  // LOADING
+  // =====================================================
 
   if (loading) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-[#070707] text-white">
         <div className="text-center">
           <div className="mx-auto h-10 w-10 animate-spin rounded-full border border-white/10 border-t-[#d8c5a1]" />
+
           <p className="mt-5 text-[10px] uppercase tracking-[0.35em] text-white/40">
             Loading product
           </p>
@@ -214,6 +317,10 @@ export default function ProductPage() {
       </main>
     );
   }
+
+  // =====================================================
+  // PRODUCT NOT FOUND
+  // =====================================================
 
   if (!product) {
     return (
@@ -234,21 +341,41 @@ export default function ProductPage() {
     );
   }
 
+  // =====================================================
+  // PRICE CALCULATIONS
+  // =====================================================
+
+  const currentPrice =
+    Number(product.price) || 0;
+
   const originalPrice =
-    product.original_price ||
-    (product.discount
-      ? Math.round(product.price / (1 - product.discount / 100))
-      : null);
+    Number(product.original_price) > 0
+      ? Number(product.original_price)
+      : product.discount
+      ? Math.round(
+          currentPrice /
+            (1 - Number(product.discount) / 100)
+        )
+      : null;
 
   const discount =
-    product.discount ||
-    (originalPrice
+    Number(product.discount) > 0
+      ? Number(product.discount)
+      : originalPrice &&
+        originalPrice > currentPrice
       ? Math.round(
-          ((originalPrice - product.price) / originalPrice) * 100
+          ((originalPrice - currentPrice) /
+            originalPrice) *
+            100
         )
-      : 0);
+      : 0;
 
-  const deliveryCost = product.price >= 1999 ? 0 : 99;
+  const deliveryCost =
+    currentPrice >= 1999 ? 0 : 99;
+
+  // =====================================================
+  // PAGE
+  // =====================================================
 
   return (
     <main className="min-h-screen bg-[#070707] text-white">
@@ -279,7 +406,7 @@ export default function ProductPage() {
           </button>
 
           <button
-            onClick={() => router.push("/")}
+            onClick={() => router.push("/cart")}
             className="flex h-10 w-10 items-center justify-center rounded-full border border-white/10 text-lg"
           >
             ♧
@@ -347,14 +474,21 @@ export default function ProductPage() {
             <div className="mt-7 flex flex-wrap items-center gap-3">
 
               <span className="text-2xl">
-                ₹{Number(product.price).toLocaleString("en-IN")}
+                ₹
+                {currentPrice.toLocaleString(
+                  "en-IN"
+                )}
               </span>
 
-              {originalPrice && originalPrice > product.price && (
-                <span className="text-base text-white/25 line-through">
-                  ₹{Number(originalPrice).toLocaleString("en-IN")}
-                </span>
-              )}
+              {originalPrice &&
+                originalPrice > currentPrice && (
+                  <span className="text-base text-white/25 line-through">
+                    ₹
+                    {originalPrice.toLocaleString(
+                      "en-IN"
+                    )}
+                  </span>
+                )}
 
               {discount > 0 && (
                 <span className="rounded-full bg-[#e5d4b1]/10 px-3 py-1 text-[9px] font-bold tracking-widest text-[#d8c5a1]">
@@ -384,16 +518,20 @@ export default function ProductPage() {
             <div className="grid grid-cols-2 gap-3 py-7">
 
               <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-5">
+
                 <p className="text-[8px] uppercase tracking-widest text-white/25">
                   Material
                 </p>
 
                 <p className="mt-2 text-sm text-white/75">
-                  {product.material || "Premium Fabric"}
+                  {product.material ||
+                    "Premium Fabric"}
                 </p>
+
               </div>
 
               <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-5">
+
                 <p className="text-[8px] uppercase tracking-widest text-white/25">
                   Availability
                 </p>
@@ -403,49 +541,54 @@ export default function ProductPage() {
                     ? `${product.stock} available`
                     : "Sold out"}
                 </p>
+
               </div>
 
             </div>
 
             {/* SIZE */}
 
-            {product.sizes && product.sizes.length > 0 && (
-              <div className="mt-2">
+            {product.sizes &&
+              product.sizes.length > 0 && (
+                <div className="mt-2">
 
-                <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between">
 
-                  <p className="text-[9px] uppercase tracking-[0.3em] text-white/40">
-                    Select Size
-                  </p>
+                    <p className="text-[9px] uppercase tracking-[0.3em] text-white/40">
+                      Select Size
+                    </p>
 
-                  <span className="text-[9px] text-white/25">
-                    Required
-                  </span>
+                    <span className="text-[9px] text-white/25">
+                      Required
+                    </span>
+
+                  </div>
+
+                  <div className="mt-4 grid grid-cols-4 gap-2">
+
+                    {product.sizes.map(
+                      (size) => (
+                        <button
+                          key={size}
+                          type="button"
+                          onClick={() =>
+                            setSelectedSize(size)
+                          }
+                          className={`rounded-xl border py-3 text-xs transition ${
+                            selectedSize === size
+                              ? "border-[#e5d4b1] bg-[#e5d4b1] text-black"
+                              : "border-white/10 text-white/50 hover:border-white/30 hover:text-white"
+                          }`}
+                        >
+                          {size}
+                        </button>
+                      )
+                    )}
+
+                  </div>
 
                 </div>
-
-                <div className="mt-4 grid grid-cols-4 gap-2">
-
-                  {product.sizes.map((size) => (
-
-                    <button
-                      key={size}
-                      onClick={() => setSelectedSize(size)}
-                      className={`rounded-xl border py-3 text-xs transition ${
-                        selectedSize === size
-                          ? "border-[#e5d4b1] bg-[#e5d4b1] text-black"
-                          : "border-white/10 text-white/50 hover:border-white/30 hover:text-white"
-                      }`}
-                    >
-                      {size}
-                    </button>
-
-                  ))}
-
-                </div>
-
-              </div>
-            )}
+              )}
 
             {/* QUANTITY */}
 
@@ -458,8 +601,15 @@ export default function ProductPage() {
               <div className="mt-3 flex h-12 w-36 items-center justify-between rounded-xl border border-white/10">
 
                 <button
+                  type="button"
                   onClick={() =>
-                    setQuantity((value) => Math.max(1, value - 1))
+                    setQuantity(
+                      (value) =>
+                        Math.max(
+                          1,
+                          value - 1
+                        )
+                    )
                   }
                   className="flex h-full w-12 items-center justify-center text-lg text-white/50 hover:text-white"
                 >
@@ -469,9 +619,17 @@ export default function ProductPage() {
                 <span>{quantity}</span>
 
                 <button
+                  type="button"
                   onClick={() =>
-                    setQuantity((value) =>
-                      Math.min(product.stock, value + 1)
+                    setQuantity(
+                      (value) =>
+                        Math.min(
+                          Math.max(
+                            1,
+                            Number(product.stock) || 1
+                          ),
+                          value + 1
+                        )
                     )
                   }
                   className="flex h-full w-12 items-center justify-center text-lg text-white/50 hover:text-white"
@@ -490,6 +648,7 @@ export default function ProductPage() {
               <div className="flex items-center justify-between">
 
                 <div>
+
                   <p className="text-xs text-white/70">
                     🚚 Delivery
                   </p>
@@ -499,6 +658,7 @@ export default function ProductPage() {
                       ? "Free delivery"
                       : "Standard delivery"}
                   </p>
+
                 </div>
 
                 <span className="text-sm">
@@ -520,14 +680,21 @@ export default function ProductPage() {
             <div className="mt-8 grid gap-3 sm:grid-cols-2">
 
               <button
+                type="button"
                 onClick={addToCart}
-                disabled={product.stock <= 0 || adding}
+                disabled={
+                  product.stock <= 0 ||
+                  adding
+                }
                 className="rounded-xl border border-white/15 py-4 text-xs font-bold tracking-widest transition hover:border-white/40 hover:bg-white hover:text-black disabled:cursor-not-allowed disabled:opacity-40"
               >
-                {adding ? "ADDING..." : "ADD TO BAG"}
+                {adding
+                  ? "ADDING..."
+                  : "ADD TO BAG"}
               </button>
 
               <button
+                type="button"
                 onClick={buyNow}
                 disabled={product.stock <= 0}
                 className="rounded-xl bg-[#e5d4b1] py-4 text-xs font-bold tracking-widest text-black transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-40"
@@ -543,6 +710,7 @@ export default function ProductPage() {
 
               <div className="text-center">
                 <p className="text-lg">✓</p>
+
                 <p className="mt-2 text-[8px] uppercase tracking-widest text-white/30">
                   Secure
                 </p>
@@ -550,6 +718,7 @@ export default function ProductPage() {
 
               <div className="text-center">
                 <p className="text-lg">↻</p>
+
                 <p className="mt-2 text-[8px] uppercase tracking-widest text-white/30">
                   Easy Returns
                 </p>
@@ -557,6 +726,7 @@ export default function ProductPage() {
 
               <div className="text-center">
                 <p className="text-lg">◆</p>
+
                 <p className="mt-2 text-[8px] uppercase tracking-widest text-white/30">
                   Premium
                 </p>
