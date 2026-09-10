@@ -83,6 +83,69 @@ const fallbackProducts: Product[] = [
   },
 ];
 
+function LuxuryMotionStyles() {
+  return (
+    <style jsx global>{`
+      @keyframes zach-rise {
+        from {
+          opacity: 0;
+          transform: translateY(20px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+      .zach-rise {
+        animation: zach-rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
+      }
+
+      @keyframes zach-shine {
+        from {
+          transform: translateX(-130%) skewX(-15deg);
+        }
+        to {
+          transform: translateX(230%) skewX(-15deg);
+        }
+      }
+      .zach-shine {
+        position: relative;
+        overflow: hidden;
+      }
+      .zach-shine::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+          100deg,
+          transparent 20%,
+          rgba(255, 255, 255, 0.18) 50%,
+          transparent 80%
+        );
+        transform: translateX(-130%) skewX(-15deg);
+        pointer-events: none;
+      }
+      .zach-shine:hover::after {
+        animation: zach-shine 1s ease;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .zach-rise,
+        .zach-shine::after {
+          animation: none !important;
+        }
+      }
+
+      a:focus-visible,
+      button:focus-visible,
+      input:focus-visible {
+        outline: 2px solid #e5d4b1;
+        outline-offset: 2px;
+      }
+    `}</style>
+  );
+}
+
 export default function ProductPage() {
   const params = useParams();
   const router = useRouter();
@@ -220,16 +283,8 @@ export default function ProductPage() {
         new Event("zach-cart-updated")
       );
 
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-
-      // Login required
-      if (!user) {
-        router.push("/auth?redirect=/cart");
-        return;
-      }
-
+      // Cart is guest-friendly — no login required just to add an item.
+      // Login is only requested once, at the final "place order" step.
       setTimeout(() => {
         setAdding(false);
         router.push("/cart");
@@ -282,16 +337,8 @@ export default function ProductPage() {
         JSON.stringify([item])
       );
 
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-
-      // Login required
-      if (!user) {
-        router.push("/auth?redirect=/checkout");
-        return;
-      }
-
+      // Login is checked once on the checkout page itself, right before
+      // placing the order — not here. Avoids asking twice in one flow.
       router.push("/checkout");
     } catch (error) {
       console.error("BUY NOW ERROR:", error);
@@ -307,6 +354,7 @@ export default function ProductPage() {
   if (loading) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-[#070707] text-white">
+        <LuxuryMotionStyles />
         <div className="text-center">
           <div className="mx-auto h-10 w-10 animate-spin rounded-full border border-white/10 border-t-[#d8c5a1]" />
 
@@ -325,6 +373,7 @@ export default function ProductPage() {
   if (!product) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-[#070707] px-6 text-white">
+        <LuxuryMotionStyles />
         <div className="text-center">
           <p className="font-serif text-4xl text-white/40">
             Product not found.
@@ -379,6 +428,7 @@ export default function ProductPage() {
 
   return (
     <main className="min-h-screen bg-[#070707] text-white">
+      <LuxuryMotionStyles />
 
       {/* TOP BAR */}
 
@@ -423,15 +473,15 @@ export default function ProductPage() {
 
           {/* IMAGE */}
 
-          <div className="relative">
+          <div className="relative group">
 
-            <div className="sticky top-28 aspect-[4/5] overflow-hidden rounded-[2rem] bg-[#111]">
+            <div className="sticky top-28 aspect-[4/5] overflow-hidden rounded-[2rem] border border-white/10 bg-[#111] transition duration-500 group-hover:border-[#e5d4b1]/20 group-hover:shadow-[0_30px_60px_-25px_rgba(229,212,177,0.25)]">
 
               {product.image_url ? (
                 <img
                   src={product.image_url}
                   alt={product.name}
-                  className="h-full w-full object-cover"
+                  className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
                 />
               ) : (
                 <div className="flex h-full w-full flex-col items-center justify-center bg-[radial-gradient(circle_at_50%_30%,#292929,#090909_65%)]">
@@ -459,7 +509,7 @@ export default function ProductPage() {
 
           {/* DETAILS */}
 
-          <div className="flex flex-col justify-center">
+          <div className="zach-rise flex flex-col justify-center">
 
             <p className="text-[9px] uppercase tracking-[0.4em] text-[#cdbb98]">
               {product.category}
@@ -574,7 +624,7 @@ export default function ProductPage() {
                           onClick={() =>
                             setSelectedSize(size)
                           }
-                          className={`rounded-xl border py-3 text-xs transition ${
+                          className={`rounded-xl border py-3 text-xs transition active:scale-95 ${
                             selectedSize === size
                               ? "border-[#e5d4b1] bg-[#e5d4b1] text-black"
                               : "border-white/10 text-white/50 hover:border-white/30 hover:text-white"
@@ -598,7 +648,7 @@ export default function ProductPage() {
                 Quantity
               </p>
 
-              <div className="mt-3 flex h-12 w-36 items-center justify-between rounded-xl border border-white/10">
+              <div className="mt-3 flex h-12 w-36 items-center justify-between rounded-xl border border-white/10 transition-colors duration-300 hover:border-white/20">
 
                 <button
                   type="button"
@@ -611,7 +661,7 @@ export default function ProductPage() {
                         )
                     )
                   }
-                  className="flex h-full w-12 items-center justify-center text-lg text-white/50 hover:text-white"
+                  className="flex h-full w-12 items-center justify-center rounded-l-xl text-lg text-white/50 transition hover:bg-white/5 hover:text-white"
                 >
                   −
                 </button>
@@ -632,7 +682,7 @@ export default function ProductPage() {
                         )
                     )
                   }
-                  className="flex h-full w-12 items-center justify-center text-lg text-white/50 hover:text-white"
+                  className="flex h-full w-12 items-center justify-center rounded-r-xl text-lg text-white/50 transition hover:bg-white/5 hover:text-white"
                 >
                   +
                 </button>
@@ -686,7 +736,7 @@ export default function ProductPage() {
                   product.stock <= 0 ||
                   adding
                 }
-                className="rounded-xl border border-white/15 py-4 text-xs font-bold tracking-widest transition hover:border-white/40 hover:bg-white hover:text-black disabled:cursor-not-allowed disabled:opacity-40"
+                className="rounded-xl border border-white/15 py-4 text-xs font-bold tracking-widest transition active:scale-[0.98] hover:border-white/40 hover:bg-white hover:text-black disabled:cursor-not-allowed disabled:opacity-40"
               >
                 {adding
                   ? "ADDING..."
@@ -697,7 +747,7 @@ export default function ProductPage() {
                 type="button"
                 onClick={buyNow}
                 disabled={product.stock <= 0}
-                className="rounded-xl bg-[#e5d4b1] py-4 text-xs font-bold tracking-widest text-black transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-40"
+                className="zach-shine rounded-xl bg-[#e5d4b1] py-4 text-xs font-bold tracking-widest text-black transition active:scale-[0.98] hover:bg-white disabled:cursor-not-allowed disabled:opacity-40"
               >
                 BUY NOW
               </button>

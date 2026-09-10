@@ -17,6 +17,69 @@ type CartProduct = {
   selectedSize?: string;
 };
 
+function LuxuryMotionStyles() {
+  return (
+    <style jsx global>{`
+      @keyframes zach-rise {
+        from {
+          opacity: 0;
+          transform: translateY(20px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+      .zach-rise {
+        animation: zach-rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
+      }
+
+      @keyframes zach-shine {
+        from {
+          transform: translateX(-130%) skewX(-15deg);
+        }
+        to {
+          transform: translateX(230%) skewX(-15deg);
+        }
+      }
+      .zach-shine {
+        position: relative;
+        overflow: hidden;
+      }
+      .zach-shine::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+          100deg,
+          transparent 20%,
+          rgba(255, 255, 255, 0.18) 50%,
+          transparent 80%
+        );
+        transform: translateX(-130%) skewX(-15deg);
+        pointer-events: none;
+      }
+      .zach-shine:hover::after {
+        animation: zach-shine 1s ease;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .zach-rise,
+        .zach-shine::after {
+          animation: none !important;
+        }
+      }
+
+      a:focus-visible,
+      button:focus-visible,
+      input:focus-visible {
+        outline: 2px solid #e5d4b1;
+        outline-offset: 2px;
+      }
+    `}</style>
+  );
+}
+
 export default function CheckoutPage() {
   const [cart, setCart] = useState<CartProduct[]>([]);
   const [loadingCart, setLoadingCart] = useState(true);
@@ -479,6 +542,7 @@ export default function CheckoutPage() {
   if (loadingCart) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-[#080808] text-white">
+        <LuxuryMotionStyles />
         <p className="text-xs tracking-[0.3em] text-white/40">
           LOADING CHECKOUT...
         </p>
@@ -492,6 +556,7 @@ export default function CheckoutPage() {
 
   return (
     <main className="min-h-screen bg-[#080808] px-5 py-10 text-white">
+      <LuxuryMotionStyles />
       <div className="mx-auto max-w-6xl">
 
         {/* HEADER */}
@@ -518,7 +583,7 @@ export default function CheckoutPage() {
         {/* EMPTY / SUCCESS */}
 
         {cart.length === 0 ? (
-          <div className="rounded-3xl border border-white/10 bg-white/[0.03] px-6 py-24 text-center">
+          <div className="zach-rise rounded-3xl border border-white/10 bg-white/[0.03] px-6 py-24 text-center">
 
             {orderId ? (
               <>
@@ -553,14 +618,14 @@ export default function CheckoutPage() {
                 <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
                   <a
                     href="/orders"
-                    className="rounded-full border border-white/10 px-8 py-3 text-xs font-bold tracking-widest hover:bg-white hover:text-black"
+                    className="rounded-full border border-white/10 px-8 py-3 text-xs font-bold tracking-widest transition active:scale-[0.98] hover:bg-white hover:text-black"
                   >
                     VIEW MY ORDERS
                   </a>
 
                   <a
                     href="/"
-                    className="rounded-full bg-[#e5d4b1] px-8 py-3 text-xs font-bold tracking-widest text-black hover:bg-white"
+                    className="zach-shine rounded-full bg-[#e5d4b1] px-8 py-3 text-xs font-bold tracking-widest text-black transition active:scale-[0.98] hover:bg-white"
                   >
                     CONTINUE SHOPPING
                   </a>
@@ -574,7 +639,7 @@ export default function CheckoutPage() {
 
                 <a
                   href="/"
-                  className="mt-7 inline-block rounded-full bg-[#e5d4b1] px-7 py-3 text-xs font-bold tracking-widest text-black hover:bg-white"
+                  className="zach-shine mt-7 inline-block rounded-full bg-[#e5d4b1] px-7 py-3 text-xs font-bold tracking-widest text-black transition active:scale-[0.98] hover:bg-white"
                 >
                   SHOP NOW
                 </a>
@@ -616,7 +681,7 @@ export default function CheckoutPage() {
                       )
                     }
                     placeholder="Your full name"
-                    className="mt-2 w-full rounded-xl border border-white/10 bg-black px-4 py-3 text-sm outline-none focus:border-white/30"
+                    className="mt-2 w-full rounded-xl border border-white/10 bg-black px-4 py-3 text-sm outline-none focus:border-[#e5d4b1]/60 transition-colors duration-300"
                   />
                 </div>
 
@@ -641,7 +706,7 @@ export default function CheckoutPage() {
                     placeholder="10-digit mobile number"
                     inputMode="numeric"
                     maxLength={10}
-                    className="mt-2 w-full rounded-xl border border-white/10 bg-black px-4 py-3 text-sm outline-none focus:border-white/30"
+                    className="mt-2 w-full rounded-xl border border-white/10 bg-black px-4 py-3 text-sm outline-none focus:border-[#e5d4b1]/60 transition-colors duration-300"
                   />
                 </div>
 
@@ -662,7 +727,7 @@ export default function CheckoutPage() {
                     }
                     placeholder="House / Street / Area"
                     rows={4}
-                    className="mt-2 w-full resize-none rounded-xl border border-white/10 bg-black px-4 py-3 text-sm outline-none focus:border-white/30"
+                    className="mt-2 w-full resize-none rounded-xl border border-white/10 bg-black px-4 py-3 text-sm outline-none focus:border-[#e5d4b1]/60 transition-colors duration-300"
                   />
                 </div>
 
@@ -683,7 +748,7 @@ export default function CheckoutPage() {
                         )
                       }
                       placeholder="City"
-                      className="mt-2 w-full rounded-xl border border-white/10 bg-black px-4 py-3 text-sm outline-none focus:border-white/30"
+                      className="mt-2 w-full rounded-xl border border-white/10 bg-black px-4 py-3 text-sm outline-none focus:border-[#e5d4b1]/60 transition-colors duration-300"
                     />
                   </div>
 
@@ -706,7 +771,7 @@ export default function CheckoutPage() {
                       placeholder="6-digit pincode"
                       inputMode="numeric"
                       maxLength={6}
-                      className="mt-2 w-full rounded-xl border border-white/10 bg-black px-4 py-3 text-sm outline-none focus:border-white/30"
+                      className="mt-2 w-full rounded-xl border border-white/10 bg-black px-4 py-3 text-sm outline-none focus:border-[#e5d4b1]/60 transition-colors duration-300"
                     />
                   </div>
                 </div>
@@ -730,11 +795,11 @@ export default function CheckoutPage() {
                         "online"
                       )
                     }
-                    className={`rounded-2xl border p-4 text-left transition ${
+                    className={`rounded-2xl border p-4 text-left transition active:scale-[0.98] ${
                       paymentMethod ===
                       "online"
                         ? "border-[#e5d4b1] bg-[#e5d4b1]/10"
-                        : "border-white/10 bg-black"
+                        : "border-white/10 bg-black hover:border-white/25"
                     }`}
                   >
                     <p className="text-sm font-semibold">
@@ -755,11 +820,11 @@ export default function CheckoutPage() {
                         "cod"
                       )
                     }
-                    className={`rounded-2xl border p-4 text-left transition ${
+                    className={`rounded-2xl border p-4 text-left transition active:scale-[0.98] ${
                       paymentMethod ===
                       "cod"
                         ? "border-[#e5d4b1] bg-[#e5d4b1]/10"
-                        : "border-white/10 bg-black"
+                        : "border-white/10 bg-black hover:border-white/25"
                     }`}
                   >
                     <p className="text-sm font-semibold">
@@ -823,7 +888,7 @@ export default function CheckoutPage() {
                             "UPI ID copied."
                           );
                         }}
-                        className="mt-3 rounded-full border border-white/10 px-5 py-2 text-[10px] tracking-widest text-white/60 hover:bg-white hover:text-black"
+                        className="mt-3 rounded-full border border-white/10 px-5 py-2 text-[10px] tracking-widest text-white/60 transition active:scale-95 hover:bg-white hover:text-black"
                       >
                         COPY UPI ID
                       </button>
@@ -848,7 +913,7 @@ export default function CheckoutPage() {
                         )
                       }
                       placeholder="Enter payment reference number"
-                      className="mt-2 w-full rounded-xl border border-white/10 bg-[#111] px-4 py-3 text-sm outline-none focus:border-white/30"
+                      className="mt-2 w-full rounded-xl border border-white/10 bg-[#111] px-4 py-3 text-sm outline-none focus:border-[#e5d4b1]/60 transition-colors duration-300"
                     />
 
                     <p className="mt-2 text-[10px] leading-5 text-white/25">
@@ -863,7 +928,7 @@ export default function CheckoutPage() {
               <button
                 type="submit"
                 disabled={loading}
-                className="mt-8 w-full rounded-xl bg-[#e5d4b1] py-4 text-xs font-bold tracking-widest text-black hover:bg-white disabled:cursor-not-allowed disabled:opacity-50"
+                className="zach-shine mt-8 w-full rounded-xl bg-[#e5d4b1] py-4 text-xs font-bold tracking-widest text-black transition active:scale-[0.98] hover:bg-white disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {loading
                   ? "CREATING ORDER..."
@@ -884,7 +949,7 @@ export default function CheckoutPage() {
 
             {/* ORDER SUMMARY */}
 
-            <aside className="h-fit rounded-3xl border border-white/10 bg-white/[0.03] p-6">
+            <aside className="h-fit rounded-3xl border border-white/10 bg-white/[0.03] p-6 lg:sticky lg:top-8">
 
               <p className="text-[9px] tracking-[0.4em] text-[#cdbb98]">
                 ORDER SUMMARY

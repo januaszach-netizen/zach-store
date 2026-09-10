@@ -12,6 +12,69 @@ type CartItem = {
   quantity: number;
 };
 
+function LuxuryMotionStyles() {
+  return (
+    <style jsx global>{`
+      @keyframes zach-rise {
+        from {
+          opacity: 0;
+          transform: translateY(20px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+      .zach-rise {
+        animation: zach-rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
+      }
+
+      @keyframes zach-shine {
+        from {
+          transform: translateX(-130%) skewX(-15deg);
+        }
+        to {
+          transform: translateX(230%) skewX(-15deg);
+        }
+      }
+      .zach-shine {
+        position: relative;
+        overflow: hidden;
+      }
+      .zach-shine::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+          100deg,
+          transparent 20%,
+          rgba(255, 255, 255, 0.18) 50%,
+          transparent 80%
+        );
+        transform: translateX(-130%) skewX(-15deg);
+        pointer-events: none;
+      }
+      .zach-shine:hover::after {
+        animation: zach-shine 1s ease;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .zach-rise,
+        .zach-shine::after {
+          animation: none !important;
+        }
+      }
+
+      a:focus-visible,
+      button:focus-visible,
+      input:focus-visible {
+        outline: 2px solid #e5d4b1;
+        outline-offset: 2px;
+      }
+    `}</style>
+  );
+}
+
 export default function CartPage() {
   const router = useRouter();
 
@@ -122,6 +185,7 @@ export default function CartPage() {
   if (!loaded) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-[#070707] text-white">
+        <LuxuryMotionStyles />
         <div className="text-center">
           <div className="mx-auto h-10 w-10 animate-spin rounded-full border border-white/10 border-t-[#d8c5a1]" />
 
@@ -135,6 +199,7 @@ export default function CartPage() {
 
   return (
     <main className="min-h-screen bg-[#070707] text-white">
+      <LuxuryMotionStyles />
 
       {/* TOP BAR */}
 
@@ -172,7 +237,7 @@ export default function CartPage() {
 
       <section className="mx-auto max-w-6xl px-5 py-12 lg:px-8 lg:py-16">
 
-        <div className="mb-10">
+        <div className="zach-rise mb-10">
           <p className="text-[9px] uppercase tracking-[0.4em] text-[#cdbb98]">
             Your Selection
           </p>
@@ -206,7 +271,7 @@ export default function CartPage() {
 
             <button
               onClick={() => router.push("/")}
-              className="mt-8 rounded-xl bg-[#e5d4b1] px-8 py-4 text-xs font-bold tracking-widest text-black transition hover:bg-white"
+              className="zach-shine mt-8 rounded-xl bg-[#e5d4b1] px-8 py-4 text-xs font-bold tracking-widest text-black transition active:scale-[0.98] hover:bg-white"
             >
               CONTINUE SHOPPING
             </button>
@@ -224,7 +289,7 @@ export default function CartPage() {
 
                 <div
                   key={`${item.id}-${item.selectedSize}-${index}`}
-                  className="rounded-[1.5rem] border border-white/10 bg-white/[0.025] p-4 sm:p-5"
+                  className="rounded-[1.5rem] border border-white/10 bg-white/[0.025] p-4 transition duration-500 hover:-translate-y-0.5 hover:border-[#e5d4b1]/20 hover:shadow-[0_20px_45px_-25px_rgba(229,212,177,0.3)] sm:p-5"
                 >
 
                   <div className="flex gap-4">
@@ -288,13 +353,13 @@ export default function CartPage() {
                             Quantity
                           </p>
 
-                          <div className="flex h-10 items-center rounded-lg border border-white/10">
+                          <div className="flex h-10 items-center rounded-lg border border-white/10 transition-colors duration-300 hover:border-white/20">
 
                             <button
                               onClick={() =>
                                 decreaseQuantity(index)
                               }
-                              className="flex h-full w-10 items-center justify-center text-white/50 hover:text-white"
+                              className="flex h-full w-10 items-center justify-center rounded-l-lg text-white/50 transition hover:bg-white/5 hover:text-white"
                             >
                               −
                             </button>
@@ -307,7 +372,7 @@ export default function CartPage() {
                               onClick={() =>
                                 increaseQuantity(index)
                               }
-                              className="flex h-full w-10 items-center justify-center text-white/50 hover:text-white"
+                              className="flex h-full w-10 items-center justify-center rounded-r-lg text-white/50 transition hover:bg-white/5 hover:text-white"
                             >
                               +
                             </button>
@@ -410,14 +475,14 @@ export default function CartPage() {
 
               <button
                 onClick={goToCheckout}
-                className="mt-6 w-full rounded-xl bg-[#e5d4b1] py-4 text-xs font-bold tracking-widest text-black transition hover:bg-white"
+                className="zach-shine mt-6 w-full rounded-xl bg-[#e5d4b1] py-4 text-xs font-bold tracking-widest text-black transition active:scale-[0.98] hover:bg-white"
               >
                 PROCEED TO CHECKOUT
               </button>
 
               <button
                 onClick={() => router.push("/")}
-                className="mt-3 w-full rounded-xl border border-white/10 py-4 text-xs tracking-widest text-white/50 transition hover:border-white/30 hover:text-white"
+                className="mt-3 w-full rounded-xl border border-white/10 py-4 text-xs tracking-widest text-white/50 transition active:scale-[0.98] hover:border-white/30 hover:text-white"
               >
                 CONTINUE SHOPPING
               </button>
