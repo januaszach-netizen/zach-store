@@ -107,6 +107,123 @@ const categories = [
 const FREE_SHIPPING_THRESHOLD = 1999;
 const DEFAULT_DELIVERY_COST = 99;
 
+function LuxuryMotionStyles() {
+  return (
+    <style jsx global>{`
+      @keyframes zach-marquee {
+        from {
+          transform: translateX(0);
+        }
+        to {
+          transform: translateX(-50%);
+        }
+      }
+      .zach-marquee-track {
+        animation: zach-marquee 34s linear infinite;
+      }
+      .zach-marquee-track:hover {
+        animation-play-state: paused;
+      }
+
+      @keyframes zach-float {
+        0%,
+        100% {
+          transform: translateY(0);
+        }
+        50% {
+          transform: translateY(-14px);
+        }
+      }
+      .zach-float {
+        animation: zach-float 7s ease-in-out infinite;
+      }
+      .zach-float-delay {
+        animation: zach-float 7s ease-in-out infinite;
+        animation-delay: 1.4s;
+      }
+
+      @keyframes zach-rise {
+        from {
+          opacity: 0;
+          transform: translateY(20px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+      .zach-rise {
+        animation: zach-rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
+      }
+
+      @keyframes zach-shine {
+        from {
+          transform: translateX(-130%) skewX(-15deg);
+        }
+        to {
+          transform: translateX(230%) skewX(-15deg);
+        }
+      }
+      .zach-shine {
+        position: relative;
+        overflow: hidden;
+      }
+      .zach-shine::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+          100deg,
+          transparent 20%,
+          rgba(255, 255, 255, 0.18) 50%,
+          transparent 80%
+        );
+        transform: translateX(-130%) skewX(-15deg);
+        pointer-events: none;
+      }
+      .zach-shine:hover::after {
+        animation: zach-shine 1s ease;
+      }
+
+      .zach-drawer-panel {
+        transform: translateX(100%);
+        transition: transform 420ms cubic-bezier(0.16, 1, 0.3, 1);
+      }
+      .zach-drawer-panel.zach-drawer-open {
+        transform: translateX(0);
+      }
+      .zach-drawer-backdrop {
+        opacity: 0;
+        transition: opacity 320ms ease;
+      }
+      .zach-drawer-backdrop.zach-drawer-open {
+        opacity: 1;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .zach-marquee-track,
+        .zach-float,
+        .zach-float-delay,
+        .zach-rise,
+        .zach-shine::after {
+          animation: none !important;
+        }
+        .zach-drawer-panel,
+        .zach-drawer-backdrop {
+          transition: none !important;
+        }
+      }
+
+      a:focus-visible,
+      button:focus-visible,
+      input:focus-visible {
+        outline: 2px solid #e5d4b1;
+        outline-offset: 2px;
+      }
+    `}</style>
+  );
+}
+
 export default function HomePage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [category, setCategory] = useState("All");
@@ -483,6 +600,7 @@ export default function HomePage() {
 
     return (
       <main className="min-h-screen bg-[#070707] text-white">
+        <LuxuryMotionStyles />
 
         {/* TOP */}
 
@@ -836,7 +954,7 @@ export default function HomePage() {
                   ((product.sizes || []).length > 0 &&
                     !selectedSize)
                 }
-                className="mt-6 w-full rounded-2xl bg-[#e5d4b1] py-5 text-xs font-bold tracking-[0.25em] text-black transition hover:bg-white disabled:cursor-not-allowed disabled:bg-white/20 disabled:text-white/30"
+                className="zach-shine mt-6 w-full rounded-2xl bg-[#e5d4b1] py-5 text-xs font-bold tracking-[0.25em] text-black transition hover:bg-white disabled:cursor-not-allowed disabled:bg-white/20 disabled:text-white/30"
               >
                 {product.stock <= 0
                   ? "OUT OF STOCK"
@@ -918,6 +1036,7 @@ export default function HomePage() {
 
   return (
     <main className="min-h-screen bg-[#070707] text-white selection:bg-[#d8c5a1] selection:text-black">
+      <LuxuryMotionStyles />
 
      {/* INSTAGRAM FEATURE BAR */}
 
@@ -1191,7 +1310,7 @@ export default function HomePage() {
 
         <div className="relative mx-auto grid min-h-[650px] max-w-7xl items-center px-5 py-20 lg:grid-cols-2 lg:px-8">
 
-          <div className="max-w-2xl">
+          <div className="zach-rise max-w-2xl">
 
             <p className="mb-6 text-[9px] tracking-[0.55em] text-[#cdbb98]">
               AMERICAN / GOTHIC / ATTITUDE
@@ -1222,7 +1341,7 @@ export default function HomePage() {
 
               <a
                 href="#shop"
-                className="rounded-full bg-[#e5d4b1] px-7 py-3.5 text-xs font-bold tracking-widest text-black transition hover:bg-white"
+                className="zach-shine rounded-full bg-[#e5d4b1] px-7 py-3.5 text-xs font-bold tracking-widest text-black transition hover:bg-white"
               >
                 SHOP THE COLLECTION
               </a>
@@ -1242,9 +1361,13 @@ export default function HomePage() {
 
           <div className="relative mt-14 hidden h-[520px] lg:mt-0 lg:block">
 
-            <div className="absolute right-10 top-8 h-[430px] w-[340px] rotate-6 rounded-[190px_190px_25px_25px] border border-white/10 bg-gradient-to-b from-[#252525] via-[#101010] to-[#050505] shadow-2xl" />
+            <div className="zach-float absolute right-10 top-8">
+              <div className="h-[430px] w-[340px] rotate-6 rounded-[190px_190px_25px_25px] border border-white/10 bg-gradient-to-b from-[#252525] via-[#101010] to-[#050505] shadow-2xl" />
+            </div>
 
-            <div className="absolute right-20 top-16 h-[430px] w-[340px] -rotate-7 rounded-[190px_190px_25px_25px] border border-white/10 bg-gradient-to-b from-[#181818] via-[#0b0b0b] to-black" />
+            <div className="zach-float-delay absolute right-20 top-16">
+              <div className="h-[430px] w-[340px] -rotate-7 rounded-[190px_190px_25px_25px] border border-white/10 bg-gradient-to-b from-[#181818] via-[#0b0b0b] to-black" />
+            </div>
 
             <div className="absolute left-12 top-28">
 
@@ -1286,12 +1409,12 @@ export default function HomePage() {
 
       <div className="overflow-hidden border-y border-white/10 bg-[#0c0c0c]">
 
-        <div className="flex min-w-max gap-10 py-4 text-[9px] tracking-[0.35em] text-white/35">
+        <div className="zach-marquee-track flex w-max gap-10 py-4 text-[9px] tracking-[0.35em] text-white/35">
 
           {Array.from({
-            length: 8,
+            length: 16,
           }).map((_, index) => (
-            <span key={index}>
+            <span key={index} className="shrink-0">
               ZACH ✦ AMERICAN DARKWEAR ✦ EST. 2026
             </span>
           ))}
@@ -1391,7 +1514,7 @@ export default function HomePage() {
                     
                    {/* IMAGE */}
 
-                      <div className="relative aspect-[4/5] overflow-hidden rounded-2xl bg-[#111]">
+                      <div className="relative aspect-[4/5] overflow-hidden rounded-2xl border border-white/5 bg-[#111] transition duration-500 group-hover:-translate-y-1 group-hover:border-[#e5d4b1]/25 group-hover:shadow-[0_22px_45px_-18px_rgba(229,212,177,0.3)]">
 
   {product.image_url ? (
 
@@ -1681,7 +1804,7 @@ export default function HomePage() {
             New collections, limited drops and stories from Zach.
           </p>
 
-          <div className="mx-auto mt-8 flex max-w-md overflow-hidden rounded-full border border-white/10 bg-black">
+          <div className="mx-auto mt-8 flex max-w-md overflow-hidden rounded-full border border-white/10 bg-black transition-colors duration-300 focus-within:border-[#e5d4b1]/50">
 
             <input
               type="email"
@@ -1904,6 +2027,20 @@ function CartDrawer({
   deliveryCost: number;
   cartTotal: number;
 }) {
+  const [entered, setEntered] = useState(false);
+
+  useEffect(() => {
+    if (cartOpen) {
+      const frame = requestAnimationFrame(() =>
+        setEntered(true)
+      );
+
+      return () => cancelAnimationFrame(frame);
+    }
+
+    setEntered(false);
+  }, [cartOpen]);
+
   if (!cartOpen) {
     return null;
   }
@@ -1917,13 +2054,19 @@ function CartDrawer({
         onClick={() =>
           setCartOpen(false)
         }
-        className="absolute inset-0 bg-black/70 backdrop-blur-sm"
+        className={`zach-drawer-backdrop absolute inset-0 bg-black/70 backdrop-blur-sm ${
+          entered ? "zach-drawer-open" : ""
+        }`}
         aria-label="Close cart"
       />
 
       {/* DRAWER */}
 
-      <aside className="absolute right-0 top-0 flex h-full w-full max-w-md flex-col border-l border-white/10 bg-[#0b0b0b] shadow-2xl">
+      <aside
+        className={`zach-drawer-panel absolute right-0 top-0 flex h-full w-full max-w-md flex-col border-l border-white/10 bg-[#0b0b0b] shadow-2xl ${
+          entered ? "zach-drawer-open" : ""
+        }`}
+      >
 
         {/* HEADER */}
 
@@ -2205,7 +2348,7 @@ function CartDrawer({
                 window.location.href =
                   "/checkout";
               }}
-              className="mt-5 w-full rounded-xl bg-[#e5d4b1] py-4 text-sm font-bold tracking-widest text-black hover:bg-white"
+              className="zach-shine mt-5 w-full rounded-xl bg-[#e5d4b1] py-4 text-sm font-bold tracking-widest text-black transition hover:bg-white"
             >
               PROCEED TO CHECKOUT
             </button>

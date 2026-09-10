@@ -1,3 +1,5 @@
+// app/admin/page.tsx
+
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
@@ -241,6 +243,24 @@ export default function AdminPage() {
     setMessage("Order updated successfully.");
 
     await loadOrders();
+  }
+
+  async function acceptOrder(id: string) {
+    const confirmed = window.confirm("Accept this order?");
+
+    if (!confirmed) return;
+
+    await updateOrder(id, "order_status", "confirmed");
+  }
+
+  async function rejectOrder(id: string) {
+    const confirmed = window.confirm(
+      "Reject this order? Customer will see it as rejected."
+    );
+
+    if (!confirmed) return;
+
+    await updateOrder(id, "order_status", "cancelled");
   }
 
   async function logout() {
@@ -529,6 +549,36 @@ export default function AdminPage() {
                   {/* CONTROLS */}
 
                   <div className="mt-6 grid gap-4 md:grid-cols-3">
+
+                    {/* ACCEPT / REJECT */}
+
+                    <div className="md:col-span-3">
+
+                      <label className="text-[9px] tracking-widest text-white/30">
+                        ORDER DECISION
+                      </label>
+
+                      <div className="mt-2 flex flex-col gap-3 sm:flex-row">
+
+                        <button
+                          type="button"
+                          onClick={() => acceptOrder(order.id)}
+                          className="flex-1 rounded-xl bg-[#e5d4b1] px-5 py-3 text-xs font-bold tracking-widest text-black hover:bg-white"
+                        >
+                          ✓ ACCEPT ORDER
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => rejectOrder(order.id)}
+                          className="flex-1 rounded-xl border border-red-500/30 bg-red-500/5 px-5 py-3 text-xs font-bold tracking-widest text-red-300 hover:bg-red-500/10"
+                        >
+                          ✕ REJECT ORDER
+                        </button>
+
+                      </div>
+
+                    </div>
 
                     {/* DELIVERY */}
 
