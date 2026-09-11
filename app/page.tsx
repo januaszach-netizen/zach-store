@@ -1,13 +1,28 @@
 "use client";
-
+import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@supabase/supabase-js";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 
+
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
   process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!
+);
+
+const Zach3DHero = dynamic(
+  () => import("./components/Zach3DHero"),
+  {
+    ssr: false,
+  }
+);
+
+const ZachScroll3D = dynamic(
+  () => import("./components/ZachScroll3D"),
+  {
+    ssr: false,
+  }
 );
 
 type Product = {
@@ -1685,53 +1700,19 @@ export default function HomePage() {
 
           </motion.div>
 
-          {/* HERO ART */}
+          {/* HERO ART — REAL 3D */}
 
-          <div className="zach-ambient relative mt-14 hidden h-[520px] lg:mt-0 lg:block">
-
-            <div className="zach-float absolute right-10 top-8">
-              <div className="h-[430px] w-[340px] rotate-6 rounded-[190px_190px_25px_25px] border border-white/10 bg-gradient-to-b from-[#252525] via-[#101010] to-[#050505] shadow-2xl" />
-            </div>
-
-            <div className="zach-float-delay absolute right-20 top-16">
-              <div className="h-[430px] w-[340px] -rotate-7 rounded-[190px_190px_25px_25px] border border-white/10 bg-gradient-to-b from-[#181818] via-[#0b0b0b] to-black" />
-            </div>
-
-            <div className="absolute left-12 top-28">
-
-              <div className="zach-pulse-ring flex h-28 w-28 items-center justify-center rounded-full border border-[#cdbb98]/20">
-
-                <div className="flex h-20 w-20 items-center justify-center rounded-full border border-white/10">
-
-                  <span className="font-serif text-5xl italic text-[#cdbb98]/50">
-                    Z
-                  </span>
-
-                </div>
-
-              </div>
-
-            </div>
-
-            <div className="absolute bottom-10 right-5 max-w-[230px] text-right">
-
-              <p className="text-[8px] tracking-[0.45em] text-[#cdbb98]">
-                ZACH / 001
-              </p>
-
-              <p className="mt-3 font-serif text-3xl italic text-white/65">
-                Born dark.
-                <br />
-                Built different.
-              </p>
-
-            </div>
-
+          <div className="relative mt-14 hidden h-[620px] lg:mt-0 lg:block">
+            <Zach3DHero />
           </div>
 
         </div>
 
       </section>
+
+      {/* ZACH SCROLL 3D EXPERIENCE */}
+
+      <ZachScroll3D />
 
       {/* MARQUEE */}
 
@@ -1750,6 +1731,10 @@ export default function HomePage() {
         </div>
 
       </div>
+
+       {/* ZACH SCROLL 3D EXPERIENCE */}
+
+      <ZachScroll3D />
 
       {/* SHOP */}
 
