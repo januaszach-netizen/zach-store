@@ -1,753 +1,609 @@
 "use client";
 
-import { Canvas, useFrame } from "@react-three/fiber";
-import {
-  motion,
-  useScroll,
-  useTransform,
-} from "framer-motion";
-import { useRef } from "react";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
+import { Suspense, useEffect, useMemo, useRef } from "react";
 
-/* =====================================================
-   T-SHIRT SHAPE
-   ===================================================== */
+type ClothProps = {
+  scrollProgress?: number;
+};
 
-function createShirtShape() {
-  const shape = new THREE.Shape();
+function FabricPlane({ scrollProgress = 0 }: ClothProps) {
+  const meshRef = useRef<THREE.Mesh>(null);
+  const materialRef = useRef<THREE.ShaderMaterial>(null);
 
-  // Neck
-  shape.moveTo(-0.38, 1.55);
-  shape.quadraticCurveTo(
-    0,
-    1.85,
-    0.38,
-    1.55
-  );
+  const { viewport } = useThree();
 
-  // Right shoulder
-  shape.lineTo(0.92, 1.28);
+  const geometry = useMemo(() => {
+    const geo = new THREE.PlaneGeometry(
+      7.8,
+      5.2,
+      180,
+      120
+    );
 
-  // Right sleeve
-  shape.lineTo(1.55, 1.02);
-  shape.lineTo(1.72, 0.55);
-  shape.lineTo(1.48, 0.30);
+    return geo;
+  }, []);
 
-  // Right armpit
-  shape.lineTo(1.05, 0.45);
+  const material = useMemo(() => {
+    return new THREE.ShaderMaterial({
+      transparent: true,
+      side: THREE.DoubleSide,
 
-  // Right side
-  shape.lineTo(1.02, -1.45);
+      uniforms: {
+        uTime: { value: 0 },
+        uMouse: { value: new THREE.Vector2(0, 0) },
+        uScroll: { value: 0 },
+      },
 
-  // Bottom
-  shape.quadraticCurveTo(
-    1.0,
-    -1.68,
-    0.78,
-    -1.70
-  );
+      vertexShader: `
+        uniform float uTime;
+        uniform vec2 uMouse;
+        uniform float uScroll;
 
-  shape.lineTo(-0.78, -1.70);
+        varying vec2 vUv;
+        varying float vWave;
 
-  shape.quadraticCurveTo(
-    -1.0,
-    -1.68,
-    -1.02,
-    -1.45
-  );
+        void main() {
+          vUv = uv;
 
-  // Left side
-  shape.lineTo(-1.05, 0.45);
+          vec3 pos = position;
 
-  // Left armpit
-  shape.lineTo(-1.48, 0.30);
+          float wave1 =
+            sin(pos.x * 2.1 + uTime * 1.15) *
+            0.16;
 
-  // Left sleeve
-  shape.lineTo(-1.72, 0.55);
-  shape.lineTo(-1.55, 1.02);
+          float wave2 =
+            sin(pos.y * 3.2 - uTime * 0.85) *
+            0.09;
 
-  // Left shoulder
-  shape.lineTo(-0.92, 1.28);
+          float wave3 =
+            sin((pos.x + pos.y) * 3.8 + uTime * 0.7) *
+            0.055;
 
-  shape.lineTo(-0.38, 1.55);
+          float mouseInfluence =
+            exp(
+              -distance(
+                uv,
+                uMouse * 0.5 + 0.5
+              ) * 4.0
+            );
 
-  return shape;
-}
+          float mouseWave =
+            sin(
+              distance(
+                uv,
+                uMouse * 0.5 + 0.5
+              ) * 22.0 - uTime * 3.0
+            ) * mouseInfluence * 0.13;
 
+          float scrollWave =
+            sin(pos.x * 2.5 + uScroll * 5.0) *
+            uScroll *
+            0.08;
 
-/* =====================================================
-   SHIRT
-   ===================================================== */
+          float displacement =
+            wave1 +
+            wave2 +
+            wave3 +
+            mouseWave +
+            scrollWave;
 
-function Shirt() {
-  const shirt = useRef<THREE.Group>(null);
+          pos.z += displacement;
 
-  useFrame((state) => {
-    if (!shirt.current) return;
+          pos.x +=
+            sin(pos.y * 1.7 + uTime * 0.5) *
+            0.035;
 
-    const mouseX = state.pointer.x;
-    const mouseY = state.pointer.y;
+          gl_Position =
+            projectionMatrix *
+            modelViewMatrix *
+            vec4(pos, 1.0);
+        }
+      `,
 
-    shirt.current.rotation.y =
-      THREE.MathUtils.lerp(
-        shirt.current.rotation.y,
-        mouseX * 0.18,
-        0.05
-      );
+      fragmentShader: `
+        uniform float uTime;
+        uniform vec2 uMouse;
+        uniform float uScroll;
 
-    shirt.current.rotation.x =
-      THREE.MathUtils.lerp(
-        shirt.current.rotation.x,
-        -mouseY * 0.08,
-        0.05
-      );
+        varying vec2 vUv;
+        varying float vWave;
 
-    shirt.current.position.y =
-      Math.sin(
-        state.clock.elapsedTime * 0.8
-      ) * 0.04;
+        float hash(vec2 p) {
+          return fract(
+            sin(
+              dot(
+                p,
+                vec2(127.1, 311.7)
+              )
+            ) * 43758.5453123
+          );
+        }
+
+        float noise(vec2 p) {
+          vec2 i = floor(p);
+          vec2 f = fract(p);
+
+          f = f * f * (3.0 - 2.0 * f);
+
+          float a = hash(i);
+          float b = hash(i + vec2(1.0, 0.0));
+          float c = hash(i + vec2(0.0, 1.0));
+          float d = hash(i + vec2(1.0, 1.0));
+
+          return mix(
+            mix(a, b, f.x),
+            mix(c, d, f.x),
+            f.y
+          );
+        }
+
+        void main() {
+
+          /*
+           * Base ZACH dark fabric
+           */
+          vec3 black =
+            vec3(0.008, 0.009, 0.012);
+
+          vec3 charcoal =
+            vec3(0.025, 0.028, 0.035);
+
+          vec3 silver =
+            vec3(0.16, 0.17, 0.19);
+
+          /*
+           * Fine woven-thread pattern
+           */
+          float threadX =
+            sin(vUv.x * 620.0);
+
+          float threadY =
+            sin(vUv.y * 620.0);
+
+          float weave =
+            (threadX + threadY) * 0.5;
+
+          /*
+           * Larger cloth variation
+           */
+          float fabricNoise =
+            noise(vUv * 18.0);
+
+          /*
+           * Soft moving highlight
+           */
+          float lightSweep =
+            sin(
+              vUv.x * 5.5 -
+              uTime * 0.55 +
+              vUv.y * 2.0
+            );
+
+          lightSweep =
+            smoothstep(
+              0.25,
+              0.95,
+              lightSweep
+            );
+
+          /*
+           * Vertical luxury highlight
+           */
+          float verticalGlow =
+            smoothstep(
+              0.0,
+              0.55,
+              1.0 - abs(vUv.x - 0.58) * 3.0
+            );
+
+          /*
+           * Mouse interaction glow
+           */
+          float mouseDistance =
+            distance(
+              vUv,
+              uMouse * 0.5 + 0.5
+            );
+
+          float mouseGlow =
+            smoothstep(
+              0.55,
+              0.0,
+              mouseDistance
+            );
+
+          /*
+           * Combine fabric
+           */
+          float fabric =
+            0.15 +
+            fabricNoise * 0.12 +
+            weave * 0.025;
+
+          vec3 color =
+            mix(
+              black,
+              charcoal,
+              fabric
+            );
+
+          color +=
+            silver *
+            lightSweep *
+            0.20;
+
+          color +=
+            silver *
+            verticalGlow *
+            0.055;
+
+          color +=
+            silver *
+            mouseGlow *
+            0.12;
+
+          /*
+           * Subtle crimson luxury accent
+           */
+          vec3 crimson =
+            vec3(
+              0.32,
+              0.012,
+              0.018
+            );
+
+          float crimsonLine =
+            smoothstep(
+              0.035,
+              0.0,
+              abs(vUv.y - 0.88)
+            );
+
+          color +=
+            crimson *
+            crimsonLine *
+            0.75;
+
+          /*
+           * Edge fade
+           */
+          float edgeX =
+            smoothstep(
+              0.0,
+              0.12,
+              vUv.x
+            ) *
+            smoothstep(
+              1.0,
+              0.88,
+              vUv.x
+            );
+
+          float edgeY =
+            smoothstep(
+              0.0,
+              0.10,
+              vUv.y
+            ) *
+            smoothstep(
+              1.0,
+              0.90,
+              vUv.y
+            );
+
+          float alpha =
+            edgeX *
+            edgeY *
+            0.96;
+
+          gl_FragColor =
+            vec4(color, alpha);
+        }
+      `,
+    });
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      geometry.dispose();
+      material.dispose();
+    };
+  }, [geometry, material]);
+
+  useFrame((state, delta) => {
+    if (!meshRef.current || !materialRef.current) return;
+
+    const shader = materialRef.current;
+
+    // `pointer` is the current API; fall back to the older `mouse`
+    // name so this keeps working across @react-three/fiber versions.
+    const pointer =
+      (state as any).pointer ?? (state as any).mouse;
+
+    shader.uniforms.uTime.value += delta;
+
+    shader.uniforms.uMouse.value.x = THREE.MathUtils.lerp(
+      shader.uniforms.uMouse.value.x,
+      pointer?.x ?? 0,
+      0.055
+    );
+
+    shader.uniforms.uMouse.value.y = THREE.MathUtils.lerp(
+      shader.uniforms.uMouse.value.y,
+      pointer?.y ?? 0,
+      0.055
+    );
+
+    shader.uniforms.uScroll.value = THREE.MathUtils.lerp(
+      shader.uniforms.uScroll.value,
+      scrollProgress,
+      0.06
+    );
+
+    /*
+     * Gentle physical rotation
+     */
+    meshRef.current.rotation.y = THREE.MathUtils.lerp(
+      meshRef.current.rotation.y,
+      (pointer?.x ?? 0) * 0.08,
+      0.035
+    );
+
+    meshRef.current.rotation.x = THREE.MathUtils.lerp(
+      meshRef.current.rotation.x,
+      -(pointer?.y ?? 0) * 0.035,
+      0.035
+    );
+
+    /*
+     * Responsive scale
+     */
+    const targetScale = Math.min(
+      viewport.width / 7.5,
+      1.12
+    );
+
+    meshRef.current.scale.lerp(
+      new THREE.Vector3(
+        targetScale,
+        targetScale,
+        targetScale
+      ),
+      0.04
+    );
   });
 
-  const shape = createShirtShape();
-
   return (
-    <group ref={shirt}>
-
-      {/* ==========================================
-          T-SHIRT BODY
-         ========================================== */}
-
-      <mesh
-        position={[0, 0, -0.23]}
-        castShadow
-        receiveShadow
-      >
-        <extrudeGeometry
-          args={[
-            shape,
-            {
-              depth: 0.46,
-              bevelEnabled: true,
-              bevelSegments: 6,
-              steps: 2,
-              bevelSize: 0.055,
-              bevelThickness: 0.045,
-              curveSegments: 12,
-            },
-          ]}
-        />
-
-        <meshStandardMaterial
-          color="#171717"
-          roughness={0.72}
-          metalness={0.02}
-        />
-      </mesh>
-
-
-      {/* ==========================================
-          SOFT FRONT PANEL
-         ========================================== */}
-
-      <mesh
-        position={[0, -0.02, 0.255]}
-      >
-        <shapeGeometry args={[shape]} />
-
-        <meshStandardMaterial
-          color="#1d1d1d"
-          roughness={0.75}
-        />
-      </mesh>
-
-
-      {/* ==========================================
-          COLLAR
-         ========================================== */}
-
-      <mesh
-        position={[0, 1.55, 0.29]}
-        rotation={[Math.PI / 2, 0, 0]}
-      >
-        <torusGeometry
-          args={[0.27, 0.055, 20, 64]}
-        />
-
-        <meshStandardMaterial
-          color="#070707"
-          roughness={0.5}
-        />
-      </mesh>
-
-
-      {/* Collar highlight */}
-
-      <mesh
-        position={[0, 1.55, 0.30]}
-        rotation={[Math.PI / 2, 0, 0]}
-      >
-        <torusGeometry
-          args={[0.22, 0.012, 16, 48]}
-        />
-
-        <meshStandardMaterial
-          color="#3a3a3a"
-          roughness={0.5}
-        />
-      </mesh>
-
-
-      {/* ==========================================
-          ZACH EMBLEM
-         ========================================== */}
-
-      <group
-        position={[0, 0.15, 0.30]}
-      >
-
-        <mesh>
-          <torusGeometry
-            args={[0.30, 0.018, 20, 64]}
-          />
-
-          <meshStandardMaterial
-            color="#c7a96b"
-            metalness={0.9}
-            roughness={0.18}
-          />
-        </mesh>
-
-        <mesh
-          position={[0, 0, 0.01]}
-        >
-          <circleGeometry
-            args={[0.16, 48]}
-          />
-
-          <meshStandardMaterial
-            color="#c7a96b"
-            metalness={0.85}
-            roughness={0.2}
-          />
-        </mesh>
-
-      </group>
-
-
-      {/* ==========================================
-          CHEST DETAIL
-         ========================================== */}
-
-      <mesh
-        position={[0, -0.32, 0.285]}
-      >
-        <boxGeometry
-          args={[0.38, 0.018, 0.018]}
-        />
-
-        <meshStandardMaterial
-          color="#b9975e"
-          metalness={0.8}
-          roughness={0.22}
-        />
-      </mesh>
-
-
-      {/* ==========================================
-          LEFT SLEEVE SEAM
-         ========================================== */}
-
-      <mesh
-        position={[-1.58, 0.55, 0.28]}
-        rotation={[0, 0, -0.25]}
-      >
-        <torusGeometry
-          args={[0.31, 0.012, 12, 32]}
-        />
-
-        <meshStandardMaterial
-          color="#383838"
-          roughness={0.55}
-        />
-      </mesh>
-
-
-      {/* ==========================================
-          RIGHT SLEEVE SEAM
-         ========================================== */}
-
-      <mesh
-        position={[1.58, 0.55, 0.28]}
-        rotation={[0, 0, 0.25]}
-      >
-        <torusGeometry
-          args={[0.31, 0.012, 12, 32]}
-        />
-
-        <meshStandardMaterial
-          color="#383838"
-          roughness={0.55}
-        />
-      </mesh>
-
-
-      {/* ==========================================
-          BOTTOM HEM
-         ========================================== */}
-
-      <mesh
-        position={[0, -1.66, 0.27]}
-      >
-        <boxGeometry
-          args={[1.55, 0.025, 0.025]}
-        />
-
-        <meshStandardMaterial
-          color="#343434"
-          roughness={0.6}
-        />
-      </mesh>
-
-    </group>
+    <mesh
+      ref={meshRef}
+      geometry={geometry}
+      material={material}
+      rotation={[-0.04, 0, 0]}
+    />
   );
 }
 
+function FloatingParticles() {
+  const pointsRef =
+    useRef<THREE.Points>(null);
 
-/* =====================================================
-   ORBIT
-   ===================================================== */
+  const particles = useMemo(() => {
+    const count = 420;
 
-function Orbit() {
-  const orbit = useRef<THREE.Group>(null);
+    const positions =
+      new Float32Array(count * 3);
+
+    for (let i = 0; i < count; i++) {
+      positions[i * 3] =
+        (Math.random() - 0.5) * 11;
+
+      positions[i * 3 + 1] =
+        (Math.random() - 0.5) * 7;
+
+      positions[i * 3 + 2] =
+        (Math.random() - 0.5) * 3;
+    }
+
+    return positions;
+  }, []);
 
   useFrame((state) => {
-    if (!orbit.current) return;
+    if (!pointsRef.current) return;
 
-    orbit.current.rotation.z =
-      state.clock.elapsedTime * 0.10;
+    pointsRef.current.rotation.y =
+      state.clock.elapsedTime * 0.018;
 
-    orbit.current.rotation.x =
+    pointsRef.current.rotation.x =
       Math.sin(
-        state.clock.elapsedTime * 0.2
-      ) * 0.04;
+        state.clock.elapsedTime * 0.12
+      ) * 0.025;
   });
 
   return (
-    <group ref={orbit}>
-
-      <mesh
-        rotation={[
-          Math.PI / 2.4,
-          0.15,
-          0,
-        ]}
-      >
-        <torusGeometry
-          args={[2.35, 0.012, 16, 100]}
+    <points ref={pointsRef}>
+      <bufferGeometry>
+        <bufferAttribute
+          attach="attributes-position"
+          args={[particles, 3]}
         />
+      </bufferGeometry>
 
-        <meshStandardMaterial
-          color="#a88b57"
-          metalness={0.85}
-          roughness={0.22}
-          transparent
-          opacity={0.38}
-        />
-      </mesh>
-
-
-      <mesh
-        rotation={[
-          Math.PI / 2.1,
-          -0.2,
-          0.4,
-        ]}
-      >
-        <torusGeometry
-          args={[2.7, 0.008, 16, 100]}
-        />
-
-        <meshStandardMaterial
-          color="#806b45"
-          metalness={0.8}
-          roughness={0.28}
-          transparent
-          opacity={0.22}
-        />
-      </mesh>
-
-    </group>
+      <pointsMaterial
+        size={0.018}
+        transparent
+        opacity={0.28}
+        depthWrite={false}
+      />
+    </points>
   );
 }
-
-
-/* =====================================================
-   SCENE
-   ===================================================== */
 
 function Scene({
-  scrollProgress,
-}: {
-  scrollProgress: any;
-}) {
-  const scene = useRef<THREE.Group>(null);
-
-  useFrame(() => {
-    if (!scene.current) return;
-
-    const progress =
-      scrollProgress.get();
-
-    /*
-      Smooth scroll rotation
-    */
-
-    scene.current.rotation.y =
-      progress * Math.PI * 2;
-
-    /*
-      Cinematic tilt
-    */
-
-    scene.current.rotation.x =
-      THREE.MathUtils.lerp(
-        scene.current.rotation.x,
-        Math.sin(progress * Math.PI) *
-          0.08,
-        0.05
-      );
-
-    /*
-      Small vertical movement
-    */
-
-    scene.current.position.y =
-      Math.sin(progress * Math.PI) *
-      0.10;
-  });
-
+  scrollProgress = 0,
+}: ClothProps) {
   return (
-    <group ref={scene}>
+    <>
+      <ambientLight intensity={0.35} />
 
-      <Shirt />
+      <directionalLight
+        position={[3, 4, 5]}
+        intensity={1.2}
+      />
 
-      <Orbit />
+      <pointLight
+        position={[-4, 1, 3]}
+        intensity={1.5}
+        distance={10}
+      />
 
-    </group>
+      <pointLight
+        position={[4, -2, 2]}
+        intensity={1}
+        distance={8}
+      />
+
+      <FabricPlane
+        scrollProgress={scrollProgress}
+      />
+
+      <FloatingParticles />
+    </>
   );
 }
 
-
-/* =====================================================
-   MAIN ZACH 3D EXPERIENCE
-   ===================================================== */
-
-export default function ZachScroll3D() {
-
-  const sectionRef =
-    useRef<HTMLDivElement>(null);
-
-  const {
-    scrollYProgress,
-  } = useScroll({
-    target: sectionRef,
-    offset: [
-      "start end",
-      "end start",
-    ],
-  });
-
-
-  /* ================================================
-     HEADING MOVEMENT
-     ================================================ */
-
-  const titleY =
-    useTransform(
-      scrollYProgress,
-      [0, 0.5, 1],
-      [100, 0, -100]
-    );
-
-
-  const titleOpacity =
-    useTransform(
-      scrollYProgress,
-      [0, 0.15, 0.82, 1],
-      [0, 1, 1, 0]
-    );
-
-
-  /* ================================================
-     3D SCALE
-     ================================================ */
-
-  const scale =
-    useTransform(
-      scrollYProgress,
-      [
-        0,
-        0.20,
-        0.50,
-        0.75,
-        1,
-      ],
-      [
-        0.72,
-        0.94,
-        1.08,
-        1,
-        0.72,
-      ]
-    );
-
-
+export default function ZachScroll3D({
+  scrollProgress = 0,
+}: ClothProps) {
   return (
     <section
-      ref={sectionRef}
-      className="
-        relative
-        h-[900px]
-        w-full
-        overflow-hidden
-        bg-[#070707]
-      "
+      style={{
+        position: "relative",
+        width: "100%",
+        height: "min(680px, 75vh)",
+        minHeight: "520px",
+        overflow: "hidden",
+        background:
+          "radial-gradient(circle at 50% 40%, #15151a 0%, #070709 45%, #020203 100%)",
+        borderTop:
+          "1px solid rgba(255,255,255,0.06)",
+        borderBottom:
+          "1px solid rgba(255,255,255,0.06)",
+      }}
     >
-
-      {/* ==========================================
-          BACKGROUND
-         ========================================== */}
-
+      {/* Ambient glow */}
       <div
-        className="
-          pointer-events-none
-          absolute
-          inset-0
-        "
+        style={{
+          position: "absolute",
+          inset: 0,
+          pointerEvents: "none",
+          background:
+            "radial-gradient(circle at 50% 45%, rgba(255,255,255,0.07), transparent 38%)",
+        }}
+      />
+
+      <Canvas
+        camera={{
+          position: [0, 0, 7],
+          fov: 42,
+        }}
+        dpr={[1, 1.8]}
+        gl={{
+          antialias: true,
+          alpha: true,
+          powerPreference: "high-performance",
+        }}
       >
+        <Suspense fallback={null}>
+          <Scene
+            scrollProgress={scrollProgress}
+          />
+        </Suspense>
+      </Canvas>
 
+      {/* ZACH branding */}
+      <div
+        style={{
+          position: "absolute",
+          inset: 0,
+          pointerEvents: "none",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
         <div
-          className="
-            absolute
-            left-1/2
-            top-1/2
-            h-[520px]
-            w-[520px]
-            -translate-x-1/2
-            -translate-y-1/2
-            rounded-full
-            bg-[#c7a96b]/10
-            blur-[150px]
-          "
-        />
+          style={{
+            textAlign: "center",
+            mixBlendMode: "screen",
+          }}
+        >
+          <div
+            style={{
+              fontSize:
+                "clamp(58px, 11vw, 150px)",
+              fontWeight: 900,
+              letterSpacing:
+                "0.16em",
+              lineHeight: 0.85,
+              color:
+                "rgba(255,255,255,0.92)",
+              textShadow:
+                "0 0 45px rgba(255,255,255,0.10)",
+            }}
+          >
+            ZACH
+          </div>
 
-        <div
-          className="
-            absolute
-            left-[15%]
-            top-[35%]
-            h-[200px]
-            w-[200px]
-            rounded-full
-            bg-white/[0.025]
-            blur-[100px]
-          "
-        />
-
+          <div
+            style={{
+              marginTop: 18,
+              fontSize:
+                "clamp(9px, 1vw, 13px)",
+              letterSpacing:
+                "0.52em",
+              color:
+                "rgba(255,255,255,0.42)",
+              textTransform:
+                "uppercase",
+            }}
+          >
+            Darkwear / New Era
+          </div>
+        </div>
       </div>
 
-
-      {/* ==========================================
-          TEXT
-         ========================================== */}
-
-      <motion.div
+      {/* Bottom label */}
+      <div
         style={{
-          y: titleY,
-          opacity: titleOpacity,
+          position: "absolute",
+          left: 24,
+          bottom: 22,
+          fontSize: 9,
+          letterSpacing: "0.28em",
+          textTransform: "uppercase",
+          color:
+            "rgba(255,255,255,0.28)",
         }}
-        className="
-          pointer-events-none
-          absolute
-          left-0
-          top-24
-          z-20
-          w-full
-          text-center
-        "
       >
+        ZACH — 001
+      </div>
 
-        <p
-          className="
-            mb-5
-            text-[9px]
-            tracking-[0.55em]
-            text-[#c7a96b]
-          "
-        >
-          ZACH DARKWEAR
-        </p>
-
-
-        <h2
-          className="
-            font-serif
-            text-5xl
-            uppercase
-            leading-[0.9]
-            tracking-[-0.035em]
-            text-white
-            md:text-7xl
-          "
-        >
-          Built Different.
-        </h2>
-
-
-        <p
-          className="
-            mx-auto
-            mt-6
-            max-w-[420px]
-            text-[10px]
-            uppercase
-            leading-6
-            tracking-[0.22em]
-            text-white/35
-          "
-        >
-          Scroll to explore the ZACH silhouette.
-        </p>
-
-      </motion.div>
-
-
-      {/* ==========================================
-          3D CANVAS
-         ========================================== */}
-
-      <motion.div
+      <div
         style={{
-          scale,
+          position: "absolute",
+          right: 24,
+          bottom: 22,
+          fontSize: 9,
+          letterSpacing: "0.28em",
+          textTransform: "uppercase",
+          color:
+            "rgba(255,255,255,0.28)",
         }}
-        className="
-          absolute
-          inset-0
-        "
       >
-
-        <Canvas
-          camera={{
-            position: [0, 0, 7],
-            fov: 38,
-          }}
-          dpr={[1, 1.5]}
-          gl={{
-            antialias: true,
-            alpha: true,
-          }}
-        >
-
-          <color
-            attach="background"
-            args={["#070707"]}
-          />
-
-
-          {/* Main light */}
-
-          <ambientLight
-            intensity={1.15}
-          />
-
-
-          {/* Key light */}
-
-          <directionalLight
-            position={[4, 5, 7]}
-            intensity={4.5}
-          />
-
-
-          {/* Rim light */}
-
-          <directionalLight
-            position={[-5, 2, 4]}
-            intensity={2.8}
-          />
-
-
-          {/* Top light */}
-
-          <pointLight
-            position={[0, 5, 2]}
-            intensity={2}
-          />
-
-
-          {/* Front fill */}
-
-          <pointLight
-            position={[0, 0, 6]}
-            intensity={1.5}
-          />
-
-
-          <Scene
-            scrollProgress={
-              scrollYProgress
-            }
-          />
-
-        </Canvas>
-
-      </motion.div>
-
-
-      {/* ==========================================
-          BOTTOM SCROLL INDICATOR
-         ========================================== */}
-
-      <motion.div
-        style={{
-          opacity: titleOpacity,
-        }}
-        className="
-          absolute
-          bottom-16
-          left-0
-          z-20
-          w-full
-          text-center
-        "
-      >
-
-        <p
-          className="
-            text-[9px]
-            uppercase
-            tracking-[0.45em]
-            text-white/30
-          "
-        >
-          Scroll to explore
-        </p>
-
-
-        <div
-          className="
-            mx-auto
-            mt-4
-            h-12
-            w-px
-            bg-gradient-to-b
-            from-[#c7a96b]
-            to-transparent
-          "
-        />
-
-      </motion.div>
-
+        Fabric / Motion
+      </div>
     </section>
   );
 }
