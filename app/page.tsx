@@ -11,13 +11,6 @@ const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!
 );
 
-const Zach3DHero = dynamic(
-  () => import("./components/Zach3DHero"),
-  {
-    ssr: false,
-  }
-);
-
 const ZachScroll3D = dynamic(
   () => import("./components/ZachScroll3D"),
   {
@@ -1700,19 +1693,9 @@ export default function HomePage() {
 
           </motion.div>
 
-          {/* HERO ART — REAL 3D */}
-
-          <div className="relative mt-14 hidden h-[620px] lg:mt-0 lg:block">
-            <Zach3DHero />
-          </div>
-
         </div>
 
       </section>
-
-      {/* ZACH SCROLL 3D EXPERIENCE */}
-
-      <ZachScroll3D />
 
       {/* MARQUEE */}
 
@@ -1732,7 +1715,7 @@ export default function HomePage() {
 
       </div>
 
-       {/* ZACH SCROLL 3D EXPERIENCE */}
+      {/* ZACH 3D FASHION EXPERIENCE — ONE TIME */}
 
       <ZachScroll3D />
 
