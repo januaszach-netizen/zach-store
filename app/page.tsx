@@ -4,7 +4,18 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@supabase/supabase-js";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-
+import {
+  Search,
+  User,
+  Heart,
+  ShoppingBag,
+  Menu,
+  X,
+  ArrowRight,
+  Plus,
+  Minus,
+  Trash2,
+} from "lucide-react";
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -1424,9 +1435,16 @@ export default function HomePage() {
             className="mr-4 flex h-10 w-10 items-center justify-center rounded-full border border-white/10 lg:hidden"
             aria-label="Open menu"
           >
-            <span className="text-lg">
-              {menuOpen ? "×" : "☰"}
-            </span>
+            <motion.div
+  animate={{ rotate: menuOpen ? 90 : 0 }}
+  transition={{ duration: 0.25 }}
+>
+  {menuOpen ? (
+    <X className="h-5 w-5" />
+  ) : (
+    <Menu className="h-5 w-5" />
+  )}
+</motion.div>
           </button>
 
           {/* LOGO */}
@@ -1492,9 +1510,7 @@ export default function HomePage() {
 
             <div className="hidden items-center rounded-full border border-white/10 bg-white/[0.03] px-4 py-2.5 md:flex">
 
-              <span className="mr-2 text-white/30">
-                ⌕
-              </span>
+             <Search className="mr-2 h-4 w-4 text-white/30" />
 
               <input
                 value={search}
@@ -1514,7 +1530,7 @@ export default function HomePage() {
               className="flex h-10 w-10 items-center justify-center rounded-full border border-white/10 text-lg transition hover:border-white/30 hover:bg-white/5"
               title="Account"
             >
-              ♙
+              <User className="h-4 w-4" strokeWidth={1.5} />
             </a>
 
             {/* WISHLIST */}
@@ -1530,7 +1546,16 @@ export default function HomePage() {
               className="relative flex h-10 w-10 items-center justify-center rounded-full border border-white/10 text-lg transition hover:border-white/30 hover:bg-white/5"
               title="Wishlist"
             >
-              ♡
+              <motion.div
+  whileHover={{ scale: 1.15 }}
+  whileTap={{ scale: 0.9 }}
+>
+  <Heart
+    className="h-4 w-4"
+    strokeWidth={1.5}
+    fill={wishlist.length > 0 ? "currentColor" : "none"}
+  />
+</motion.div>
 
               {wishlist.length > 0 && (
                 <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#e5d4b1] px-1 text-[8px] font-bold text-black">
@@ -1549,7 +1574,15 @@ export default function HomePage() {
               className="relative flex h-10 w-10 items-center justify-center rounded-full border border-white/10 text-lg transition hover:border-white/30 hover:bg-white/5"
               title="Shopping bag"
             >
-              ♧
+              <motion.div
+  whileHover={{ scale: 1.12 }}
+  whileTap={{ scale: 0.9 }}
+>
+  <ShoppingBag
+    className="h-4 w-4"
+    strokeWidth={1.5}
+  />
+</motion.div>
 
               {totalCartItems > 0 && (
                 <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#e5d4b1] px-1 text-[8px] font-bold text-black">
