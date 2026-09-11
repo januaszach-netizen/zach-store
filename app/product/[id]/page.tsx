@@ -155,6 +155,26 @@ export default function ProductPage() {
   const [selectedSize, setSelectedSize] = useState("");
   const [quantity, setQuantity] = useState(1);
   const [adding, setAdding] = useState(false);
+  const [toast, setToast] = useState<{
+    message: string;
+    tone: "error" | "info";
+  } | null>(null);
+
+  function showToast(
+    message: string,
+    tone: "error" | "info" = "info"
+  ) {
+    setToast({ message, tone });
+
+    window.clearTimeout(
+      (showToast as any)._t
+    );
+
+    (showToast as any)._t =
+      window.setTimeout(() => {
+        setToast(null);
+      }, 2800);
+  }
 
   // =====================================================
   // LOAD PRODUCT
@@ -216,7 +236,7 @@ export default function ProductPage() {
     if (!product) return;
 
     if (product.sizes?.length && !selectedSize) {
-      alert("Please select a size.");
+      showToast("Please select a size.", "error");
       return;
     }
 
@@ -294,7 +314,7 @@ export default function ProductPage() {
 
       setAdding(false);
 
-      alert("Unable to add product to cart.");
+      showToast("Unable to add product to cart.", "error");
     }
   }
 
@@ -306,7 +326,7 @@ export default function ProductPage() {
     if (!product) return;
 
     if (product.sizes?.length && !selectedSize) {
-      alert("Please select a size.");
+      showToast("Please select a size.", "error");
       return;
     }
 
@@ -343,7 +363,7 @@ export default function ProductPage() {
     } catch (error) {
       console.error("BUY NOW ERROR:", error);
 
-      alert("Unable to continue to checkout.");
+      showToast("Unable to continue to checkout.", "error");
     }
   }
 
@@ -803,6 +823,25 @@ export default function ProductPage() {
         </p>
 
       </footer>
+
+      {/* TOAST */}
+
+      {toast && (
+        <div className="fixed inset-x-0 bottom-6 z-[200] flex justify-center px-5">
+          <div
+            className={`zach-rise flex items-center gap-3 rounded-full border px-5 py-3 text-xs font-medium tracking-wide shadow-2xl backdrop-blur-xl ${
+              toast.tone === "error"
+                ? "border-red-300/20 bg-[#1a0f0f]/95 text-red-200"
+                : "border-[#cdbb98]/30 bg-[#0b0b0b]/95 text-[#e5d4b1]"
+            }`}
+          >
+            <span className="text-sm">
+              {toast.tone === "error" ? "⚠" : "✓"}
+            </span>
+            {toast.message}
+          </div>
+        </div>
+      )}
 
     </main>
   );

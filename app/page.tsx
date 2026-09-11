@@ -1,7 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@supabase/supabase-js";
+import { useRouter } from "next/navigation";
+import { motion, AnimatePresence } from "framer-motion";
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -214,6 +216,189 @@ function LuxuryMotionStyles() {
         }
       }
 
+      @keyframes zach-progress-pulse {
+        0%,
+        100% {
+          opacity: 0.85;
+        }
+        50% {
+          opacity: 1;
+        }
+      }
+      .zach-progress-bar {
+        background: linear-gradient(
+          90deg,
+          #8a7550,
+          #e5d4b1,
+          #8a7550
+        );
+        animation: zach-progress-pulse 2.4s ease-in-out infinite;
+      }
+
+      .zach-reveal {
+        opacity: 0;
+        transform: translateY(28px);
+        transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1),
+          transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+      .zach-reveal-visible {
+        opacity: 1;
+        transform: translateY(0);
+      }
+
+      .zach-card-reveal {
+        opacity: 0;
+        transform: translateY(36px) scale(0.98);
+        transition: opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1),
+          transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+      .zach-card-visible {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+
+      .zach-spotlight {
+        --x: 50%;
+        --y: 50%;
+      }
+      .zach-spotlight::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        opacity: 0;
+        background: radial-gradient(
+          260px circle at var(--x) var(--y),
+          rgba(229, 212, 177, 0.16),
+          transparent 70%
+        );
+        transition: opacity 0.4s ease;
+        pointer-events: none;
+      }
+      .group:hover .zach-spotlight::before {
+        opacity: 1;
+      }
+
+      .zach-magnetic {
+        transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+        will-change: transform;
+      }
+
+      /* PREMIUM ZACH MOTION LAYER */
+      html {
+        scroll-behavior: smooth;
+      }
+      body {
+        overflow-x: hidden;
+      }
+
+      @keyframes zach-ambient-drift {
+        0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+        50% { transform: translate3d(18px, -12px, 0) scale(1.06); }
+      }
+      @keyframes zach-pulse-ring {
+        0%, 100% { transform: scale(1); opacity: .25; }
+        50% { transform: scale(1.08); opacity: .55; }
+      }
+      @keyframes zach-text-glow {
+        0%, 100% { text-shadow: 0 0 0 rgba(229,212,177,0); }
+        50% { text-shadow: 0 0 28px rgba(229,212,177,.12); }
+      }
+
+      .zach-ambient {
+        animation: zach-ambient-drift 9s ease-in-out infinite;
+        will-change: transform;
+      }
+      .zach-pulse-ring {
+        animation: zach-pulse-ring 4s ease-in-out infinite;
+      }
+      .zach-hero-title {
+        animation: zach-text-glow 5s ease-in-out infinite;
+      }
+
+      .zach-product-card {
+        transform-style: preserve-3d;
+        will-change: transform;
+      }
+      .zach-product-media {
+        isolation: isolate;
+        transform-style: preserve-3d;
+        box-shadow: inset 0 0 0 1px rgba(255,255,255,.025);
+      }
+      .zach-product-media::after {
+        content: "";
+        position: absolute;
+        inset: -30%;
+        z-index: 2;
+        pointer-events: none;
+        background: linear-gradient(115deg, transparent 35%, rgba(255,255,255,.13) 50%, transparent 65%);
+        transform: translateX(-65%) rotate(8deg);
+        transition: transform .9s cubic-bezier(.16,1,.3,1);
+      }
+      .zach-product-card:hover .zach-product-media::after {
+        transform: translateX(65%) rotate(8deg);
+      }
+      .zach-product-image {
+        transform: scale(1.001) translateZ(0);
+        filter: saturate(.92) contrast(1.02);
+        transition: transform 900ms cubic-bezier(.16,1,.3,1), filter 700ms ease;
+        will-change: transform;
+      }
+      .zach-product-card:hover .zach-product-image {
+        transform: scale(1.09) translate3d(0,-5px,0);
+        filter: saturate(1.05) contrast(1.05);
+      }
+      .zach-float-action {
+        transition: transform .35s cubic-bezier(.16,1,.3,1), background-color .3s ease, border-color .3s ease;
+      }
+      .zach-product-card:hover .zach-float-action {
+        transform: translateY(-2px) scale(1.05);
+      }
+      .zach-magnetic-btn {
+        transition: transform .3s cubic-bezier(.16,1,.3,1), box-shadow .35s ease, background-color .3s ease;
+      }
+      .zach-magnetic-btn:hover {
+        box-shadow: 0 14px 34px -18px rgba(229,212,177,.65);
+      }
+      .zach-section-heading {
+        text-wrap: balance;
+      }
+      .zach-glass {
+        background: linear-gradient(135deg, rgba(255,255,255,.055), rgba(255,255,255,.012));
+        backdrop-filter: blur(18px);
+        -webkit-backdrop-filter: blur(18px);
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .zach-reveal,
+        .zach-card-reveal {
+          opacity: 1 !important;
+          transform: none !important;
+          transition: none !important;
+        }
+        .zach-spotlight::before {
+          display: none;
+        }
+        .zach-magnetic {
+          transition: none !important;
+        }
+        .zach-progress-bar {
+          animation: none !important;
+        }
+        .zach-ambient,
+        .zach-pulse-ring,
+        .zach-hero-title {
+          animation: none !important;
+        }
+        .zach-product-card,
+        .zach-product-image,
+        .zach-product-media::after,
+        .zach-float-action,
+        .zach-magnetic-btn {
+          transition: none !important;
+        }
+      }
+
       a:focus-visible,
       button:focus-visible,
       input:focus-visible {
@@ -224,7 +409,77 @@ function LuxuryMotionStyles() {
   );
 }
 
+// Reveals an element with a fade+rise the first time it scrolls into view.
+function useReveal<T extends HTMLElement>() {
+  const ref = useRef<T | null>(null);
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const node = ref.current;
+
+    if (!node) return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setVisible(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.15 }
+    );
+
+    observer.observe(node);
+
+    return () => observer.disconnect();
+  }, []);
+
+  return { ref, visible };
+}
+
+// Subtle magnetic pull toward the cursor for premium CTA buttons.
+function handleMagneticMove(
+  e: React.MouseEvent<HTMLElement>
+) {
+  const target = e.currentTarget;
+  const rect = target.getBoundingClientRect();
+
+  const x = e.clientX - (rect.left + rect.width / 2);
+  const y = e.clientY - (rect.top + rect.height / 2);
+
+  target.style.transform = `translate(${x * 0.18}px, ${
+    y * 0.35
+  }px)`;
+}
+
+function resetMagnetic(
+  e: React.MouseEvent<HTMLElement>
+) {
+  e.currentTarget.style.transform = "translate(0, 0)";
+}
+
+const heroContainerVariants = {
+  hidden: {},
+  show: {
+    transition: {
+      staggerChildren: 0.12,
+      delayChildren: 0.1,
+    },
+  },
+};
+
+const heroItemVariants = {
+  hidden: { opacity: 0, y: 24 },
+  show: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.7, ease: "easeOut" as const },
+  },
+};
+
 export default function HomePage() {
+  const router = useRouter();
+
   const [products, setProducts] = useState<Product[]>([]);
   const [category, setCategory] = useState("All");
   const [search, setSearch] = useState("");
@@ -242,6 +497,43 @@ export default function HomePage() {
 
   const [selectedSize, setSelectedSize] = useState("");
   const [quantity, setQuantity] = useState(1);
+
+  // Scroll progress bar
+  const [scrollProgress, setScrollProgress] = useState(0);
+
+  // Scroll-reveal targets (declared unconditionally so hook order
+  // stays stable across the product-detail / homepage branches)
+  const shopReveal = useReveal<HTMLDivElement>();
+  const editorialReveal = useReveal<HTMLDivElement>();
+  const newsletterReveal = useReveal<HTMLDivElement>();
+
+  useEffect(() => {
+    function handleScroll() {
+      const scrollTop =
+        document.documentElement.scrollTop ||
+        document.body.scrollTop;
+
+      const scrollHeight =
+        document.documentElement.scrollHeight -
+        document.documentElement.clientHeight;
+
+      setScrollProgress(
+        scrollHeight > 0
+          ? (scrollTop / scrollHeight) * 100
+          : 0
+      );
+    }
+
+    window.addEventListener("scroll", handleScroll, {
+      passive: true,
+    });
+
+    return () =>
+      window.removeEventListener(
+        "scroll",
+        handleScroll
+      );
+  }, []);
 
   // ======================================================
   // LOAD DATA
@@ -514,8 +806,7 @@ export default function HomePage() {
   // ======================================================
 
   function openProduct(product: Product) {
-    window.location.href =
-      `/product/${product.id}`;
+    router.push(`/product/${product.id}`);
   }
 
   // ======================================================
@@ -601,6 +892,13 @@ export default function HomePage() {
     return (
       <main className="min-h-screen bg-[#070707] text-white">
         <LuxuryMotionStyles />
+
+        {/* SCROLL PROGRESS */}
+
+        <div
+          className="zach-progress-bar fixed left-0 top-0 z-[200] h-[2px]"
+          style={{ width: `${scrollProgress}%` }}
+        />
 
         {/* TOP */}
 
@@ -1009,22 +1307,20 @@ export default function HomePage() {
 
         {/* CART */}
 
-        {cartOpen && (
-          <CartDrawer
-            cart={cart}
-            cartOpen={cartOpen}
-            setCartOpen={setCartOpen}
-            updateCartQuantity={
-              updateCartQuantity
-            }
-            removeFromCart={
-              removeFromCart
-            }
-            subtotal={subtotal}
-            deliveryCost={deliveryCost}
-            cartTotal={cartTotal}
-          />
-        )}
+        <CartDrawer
+          cart={cart}
+          cartOpen={cartOpen}
+          setCartOpen={setCartOpen}
+          updateCartQuantity={
+            updateCartQuantity
+          }
+          removeFromCart={
+            removeFromCart
+          }
+          subtotal={subtotal}
+          deliveryCost={deliveryCost}
+          cartTotal={cartTotal}
+        />
 
       </main>
     );
@@ -1037,6 +1333,13 @@ export default function HomePage() {
   return (
     <main className="min-h-screen bg-[#070707] text-white selection:bg-[#d8c5a1] selection:text-black">
       <LuxuryMotionStyles />
+
+      {/* SCROLL PROGRESS */}
+
+      <div
+        className="zach-progress-bar fixed left-0 top-0 z-[200] h-[2px]"
+        style={{ width: `${scrollProgress}%` }}
+      />
 
      {/* INSTAGRAM FEATURE BAR */}
 
@@ -1310,13 +1613,24 @@ export default function HomePage() {
 
         <div className="relative mx-auto grid min-h-[650px] max-w-7xl items-center px-5 py-20 lg:grid-cols-2 lg:px-8">
 
-          <div className="zach-rise max-w-2xl">
+          <motion.div
+            className="max-w-2xl"
+            variants={heroContainerVariants}
+            initial="hidden"
+            animate="show"
+          >
 
-            <p className="mb-6 text-[9px] tracking-[0.55em] text-[#cdbb98]">
+            <motion.p
+              variants={heroItemVariants}
+              className="mb-6 text-[9px] tracking-[0.55em] text-[#cdbb98]"
+            >
               AMERICAN / GOTHIC / ATTITUDE
-            </p>
+            </motion.p>
 
-            <h2 className="font-serif text-6xl leading-[0.88] tracking-tight sm:text-8xl">
+            <motion.h2
+              variants={heroItemVariants}
+              className="zach-hero-title font-serif text-6xl leading-[0.88] tracking-tight sm:text-8xl"
+            >
 
               MADE
               <br />
@@ -1329,37 +1643,51 @@ export default function HomePage() {
 
               OUTSIDERS.
 
-            </h2>
+            </motion.h2>
 
-            <p className="mt-8 max-w-lg text-sm leading-7 text-white/45">
+            <motion.p
+              variants={heroItemVariants}
+              className="mt-8 max-w-lg text-sm leading-7 text-white/45"
+            >
               Zach is a dark American-inspired clothing label built for
               people who don't follow the crowd. Heavy textures. Sharp
               silhouettes. Quiet confidence.
-            </p>
+            </motion.p>
 
-            <div className="mt-9 flex flex-wrap gap-3">
+            <motion.div
+              variants={heroItemVariants}
+              className="mt-9 flex flex-wrap gap-3"
+            >
 
-              <a
+              <motion.a
                 href="#shop"
-                className="zach-shine rounded-full bg-[#e5d4b1] px-7 py-3.5 text-xs font-bold tracking-widest text-black transition hover:bg-white"
+                onMouseMove={handleMagneticMove}
+                onMouseLeave={resetMagnetic}
+                whileHover={{ scale: 1.04 }}
+                whileTap={{ scale: 0.96 }}
+                className="zach-shine zach-magnetic rounded-full bg-[#e5d4b1] px-7 py-3.5 text-xs font-bold tracking-widest text-black transition hover:bg-white"
               >
                 SHOP THE COLLECTION
-              </a>
+              </motion.a>
 
-              <a
+              <motion.a
                 href="#new"
-                className="rounded-full border border-white/15 px-7 py-3.5 text-xs font-bold tracking-widest text-white transition hover:bg-white hover:text-black"
+                onMouseMove={handleMagneticMove}
+                onMouseLeave={resetMagnetic}
+                whileHover={{ scale: 1.04 }}
+                whileTap={{ scale: 0.96 }}
+                className="zach-magnetic rounded-full border border-white/15 px-7 py-3.5 text-xs font-bold tracking-widest text-white transition hover:bg-white hover:text-black"
               >
                 NEW ARRIVALS
-              </a>
+              </motion.a>
 
-            </div>
+            </motion.div>
 
-          </div>
+          </motion.div>
 
           {/* HERO ART */}
 
-          <div className="relative mt-14 hidden h-[520px] lg:mt-0 lg:block">
+          <div className="zach-ambient relative mt-14 hidden h-[520px] lg:mt-0 lg:block">
 
             <div className="zach-float absolute right-10 top-8">
               <div className="h-[430px] w-[340px] rotate-6 rounded-[190px_190px_25px_25px] border border-white/10 bg-gradient-to-b from-[#252525] via-[#101010] to-[#050505] shadow-2xl" />
@@ -1371,7 +1699,7 @@ export default function HomePage() {
 
             <div className="absolute left-12 top-28">
 
-              <div className="flex h-28 w-28 items-center justify-center rounded-full border border-[#cdbb98]/20">
+              <div className="zach-pulse-ring flex h-28 w-28 items-center justify-center rounded-full border border-[#cdbb98]/20">
 
                 <div className="flex h-20 w-20 items-center justify-center rounded-full border border-white/10">
 
@@ -1430,7 +1758,14 @@ export default function HomePage() {
         className="mx-auto max-w-7xl px-5 py-20 lg:px-8"
       >
 
-        <div className="flex flex-col justify-between gap-8 md:flex-row md:items-end">
+        <div
+          ref={shopReveal.ref}
+          className={`zach-reveal flex flex-col justify-between gap-8 md:flex-row md:items-end ${
+            shopReveal.visible
+              ? "zach-reveal-visible"
+              : ""
+          }`}
+        >
 
           <div>
 
@@ -1455,7 +1790,7 @@ export default function HomePage() {
                 onClick={() =>
                   setCategory(item)
                 }
-                className={`whitespace-nowrap rounded-full border px-4 py-2 text-[10px] uppercase tracking-widest transition ${
+                className={`whitespace-nowrap rounded-full border px-4 py-2 text-[10px] uppercase tracking-widest transition active:scale-95 ${
                   category === item
                     ? "border-[#e5d4b1] bg-[#e5d4b1] text-black"
                     : "border-white/10 text-white/40 hover:border-white/30 hover:text-white"
@@ -1504,24 +1839,34 @@ export default function HomePage() {
                     getDiscount(product);
 
                   return (
-                    <article
+                    <motion.article
                       key={product.id}
-                      className="group relative cursor-pointer"
+                      className="zach-product-card group relative cursor-pointer"
                       onClick={() =>
                         openProduct(product)
                       }
+                      initial={{ opacity: 0, y: 40 }}
+                      whileInView={{ opacity: 1, y: 0 }}
+                      viewport={{ once: true, amount: 0.2 }}
+                      transition={{
+                        duration: 0.5,
+                        delay: Math.min(index, 7) * 0.06,
+                        ease: "easeOut",
+                      }}
+                      whileHover={{ y: -6 }}
+                      whileTap={{ scale: 0.97 }}
                     >
                     
                    {/* IMAGE */}
 
-                      <div className="relative aspect-[4/5] overflow-hidden rounded-2xl border border-white/5 bg-[#111] transition duration-500 group-hover:-translate-y-1 group-hover:border-[#e5d4b1]/25 group-hover:shadow-[0_22px_45px_-18px_rgba(229,212,177,0.3)]">
+                      <div className="zach-product-media relative aspect-[4/5] overflow-hidden rounded-2xl border border-white/5 bg-[#111] transition duration-500 group-hover:-translate-y-1 group-hover:border-[#e5d4b1]/25 group-hover:shadow-[0_22px_45px_-18px_rgba(229,212,177,0.3)]">
 
   {product.image_url ? (
 
     <img
       src={product.image_url}
       alt={product.name}
-      className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
+      className="zach-product-image h-full w-full object-cover"
     />
 
   ) : (
@@ -1567,7 +1912,7 @@ export default function HomePage() {
                               product.id
                             );
                           }}
-                          className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-black/40 text-lg backdrop-blur-md transition hover:bg-white hover:text-black"
+                          className="zach-float-action absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-black/40 text-lg backdrop-blur-md transition hover:bg-white hover:text-black"
                         >
                           {wishlist.includes(
                             product.id
@@ -1600,7 +1945,7 @@ export default function HomePage() {
       );
     }}
     disabled={product.stock <= 0}
-    className="flex-1 rounded-xl bg-white py-3 text-[9px] font-bold tracking-widest text-black shadow-xl transition hover:bg-[#e5d4b1] disabled:cursor-not-allowed disabled:bg-white/40"
+    className="zach-magnetic-btn flex-1 rounded-xl bg-white py-3 text-[9px] font-bold tracking-widest text-black shadow-xl transition hover:bg-[#e5d4b1] disabled:cursor-not-allowed disabled:bg-white/40"
   >
     {product.stock > 0 ? "ADD TO BAG" : "SOLD OUT"}
   </button>
@@ -1611,10 +1956,9 @@ export default function HomePage() {
     onClick={(e) => {
       e.stopPropagation();
 
-      window.location.href =
-        `/product/${product.id}`;
+      router.push(`/product/${product.id}`);
     }}
-    className="flex-1 rounded-xl border border-white/20 bg-black/70 py-3 text-[9px] font-bold tracking-widest text-white backdrop-blur-md transition hover:bg-white hover:text-black"
+    className="zach-magnetic-btn flex-1 rounded-xl border border-white/20 bg-black/70 py-3 text-[9px] font-bold tracking-widest text-white backdrop-blur-md transition hover:bg-white hover:text-black"
   >
     VIEW PRODUCT
   </button>
@@ -1692,7 +2036,7 @@ export default function HomePage() {
 
                       </div>
 
-                                                   </article>
+                                                   </motion.article>
                 );
               })}
           </div>
@@ -1728,7 +2072,14 @@ export default function HomePage() {
 
       <section className="border-y border-white/10 bg-[#0b0b0b]">
 
-        <div className="mx-auto grid max-w-7xl lg:grid-cols-2">
+        <div
+          ref={editorialReveal.ref}
+          className={`zach-reveal mx-auto grid max-w-7xl lg:grid-cols-2 ${
+            editorialReveal.visible
+              ? "zach-reveal-visible"
+              : ""
+          }`}
+        >
 
           <div className="flex min-h-[450px] items-center justify-center bg-[radial-gradient(circle_at_50%_30%,#252525,#090909_65%)]">
 
@@ -1790,7 +2141,14 @@ export default function HomePage() {
 
       <section className="mx-auto max-w-7xl px-5 py-20 lg:px-8">
 
-        <div className="rounded-[2rem] border border-white/10 bg-white/[0.025] px-6 py-14 text-center sm:px-10">
+        <div
+          ref={newsletterReveal.ref}
+          className={`zach-reveal rounded-[2rem] border border-white/10 bg-white/[0.025] px-6 py-14 text-center sm:px-10 ${
+            newsletterReveal.visible
+              ? "zach-reveal-visible"
+              : ""
+          }`}
+        >
 
           <p className="text-[9px] tracking-[0.4em] text-[#cdbb98]">
             JOIN THE DARK SIDE
@@ -1812,7 +2170,7 @@ export default function HomePage() {
               className="min-w-0 flex-1 bg-transparent px-5 py-3 text-sm outline-none placeholder:text-white/25"
             />
 
-            <button className="bg-[#e5d4b1] px-6 text-[10px] font-bold tracking-widest text-black">
+            <button className="zach-shine bg-[#e5d4b1] px-6 text-[10px] font-bold tracking-widest text-black transition hover:bg-white">
               JOIN
             </button>
 
@@ -1980,22 +2338,20 @@ export default function HomePage() {
 
       {/* CART DRAWER */}
 
-      {cartOpen && (
-        <CartDrawer
-          cart={cart}
-          cartOpen={cartOpen}
-          setCartOpen={setCartOpen}
-          updateCartQuantity={
-            updateCartQuantity
-          }
-          removeFromCart={
-            removeFromCart
-          }
-          subtotal={subtotal}
-          deliveryCost={deliveryCost}
-          cartTotal={cartTotal}
-        />
-      )}
+      <CartDrawer
+        cart={cart}
+        cartOpen={cartOpen}
+        setCartOpen={setCartOpen}
+        updateCartQuantity={
+          updateCartQuantity
+        }
+        removeFromCart={
+          removeFromCart
+        }
+        subtotal={subtotal}
+        deliveryCost={deliveryCost}
+        cartTotal={cartTotal}
+      />
 
     </main>
   );
@@ -2027,46 +2383,40 @@ function CartDrawer({
   deliveryCost: number;
   cartTotal: number;
 }) {
-  const [entered, setEntered] = useState(false);
-
-  useEffect(() => {
-    if (cartOpen) {
-      const frame = requestAnimationFrame(() =>
-        setEntered(true)
-      );
-
-      return () => cancelAnimationFrame(frame);
-    }
-
-    setEntered(false);
-  }, [cartOpen]);
-
-  if (!cartOpen) {
-    return null;
-  }
+  const router = useRouter();
 
   return (
-    <div className="fixed inset-0 z-[100]">
+    <AnimatePresence>
+      {cartOpen && (
+        <div className="fixed inset-0 z-[100]">
 
-      {/* BACKDROP */}
+          {/* BACKDROP */}
 
-      <button
-        onClick={() =>
-          setCartOpen(false)
-        }
-        className={`zach-drawer-backdrop absolute inset-0 bg-black/70 backdrop-blur-sm ${
-          entered ? "zach-drawer-open" : ""
-        }`}
-        aria-label="Close cart"
-      />
+          <motion.button
+            onClick={() =>
+              setCartOpen(false)
+            }
+            className="absolute inset-0 bg-black/70 backdrop-blur-sm"
+            aria-label="Close cart"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.3 }}
+          />
 
-      {/* DRAWER */}
+          {/* DRAWER */}
 
-      <aside
-        className={`zach-drawer-panel absolute right-0 top-0 flex h-full w-full max-w-md flex-col border-l border-white/10 bg-[#0b0b0b] shadow-2xl ${
-          entered ? "zach-drawer-open" : ""
-        }`}
-      >
+          <motion.aside
+            className="absolute right-0 top-0 flex h-full w-full max-w-md flex-col border-l border-white/10 bg-[#0b0b0b] shadow-2xl"
+            initial={{ x: "100%" }}
+            animate={{ x: 0 }}
+            exit={{ x: "100%" }}
+            transition={{
+              type: "spring",
+              stiffness: 300,
+              damping: 32,
+            }}
+          >
 
         {/* HEADER */}
 
@@ -2345,8 +2695,7 @@ function CartDrawer({
             <button
               type="button"
               onClick={() => {
-                window.location.href =
-                  "/checkout";
+                router.push("/checkout");
               }}
               className="zach-shine mt-5 w-full rounded-xl bg-[#e5d4b1] py-4 text-sm font-bold tracking-widest text-black transition hover:bg-white"
             >
@@ -2357,8 +2706,10 @@ function CartDrawer({
 
         )}
 
-      </aside>
+          </motion.aside>
 
-    </div>
+        </div>
+      )}
+    </AnimatePresence>
   );
 }
